@@ -35,6 +35,8 @@
 
 ## 출력 구조
 
+세 템플릿 모두, 독자가 모를 수 있는 전문 용어가 있으면 문서 맨 끝에 `## 용어 사전` 을 붙인다. 없으면 만들지 않는다. 용어 기준은 `communicate` 스킬이 소유한다.
+
 ### write → DESIGN.md
 
 저장 경로 기본: `spec/DESIGN.md` (AskUserQuestion 확인 후 Write).

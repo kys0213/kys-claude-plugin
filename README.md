@@ -36,7 +36,7 @@ kys-claude-plugin/
 
 **Skills (슬래시 + 모델 자동 호출):**
 - `/atelier:spec-write` - 합의된 설계를 스펙 문서 계층(DESIGN→concerns→flows)으로 작성
-- `/atelier:communicate` - 맥락을 팀에 전달하는 작문 기준 (독자 수준·맥락 이전·채널 적응·보고서 HTML 레포트)
+- `/atelier:communicate` - 맥락을 팀에 전달하는 작문 기준 (표준 용어와 용어 사전·맥락 이전·채널 적응·보고서 HTML 레포트)
 - `/atelier:git` - git 워크플로우 (커밋·push·PR·충돌 해결·리뷰 정리·이슈 우선순위)
 - `/atelier:orchestrator` - 위임/병렬 분해·worktree 격리·머지 조정 (기본 자율 주행)
 - `/atelier:grill` - 설계를 대화로 생성하거나 이미 있는 계획을 심문
