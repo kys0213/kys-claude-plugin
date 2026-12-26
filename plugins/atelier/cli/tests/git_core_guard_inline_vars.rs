@@ -53,9 +53,11 @@ fn literal_path_outside_every_repo_is_allowed() {
             "L=\"@OUT@\"; touch $L/f",
             "L='@OUT@'; touch $L/f",
             "L=@OUT@ && mkdir -p $L && touch $L/f",
-            "L=@OUT@ M=@OUT@/m; cp a $L/f; cp a $M",
+            "L=@OUT@; M=@OUT@/m\ncp a $L/f; cp a $M",
+            "LOG_DIR=@OUT@; echo hi > \"$LOG_DIR/보고서.md\"",
+            "L=@OUT@; echo '한글 $X' > \"${L}보고서.md\"",
+            "L=@OUT@; rm -f $L/f || true; echo done | tee -a $L/f >/dev/null",
             "L=@OUT@; cargo test > $L/a.log 2>&1; cargo clippy | tee $L/b.log",
-            "L=@OUT@; cd /; touch $L/f",
             "L=@OUT@; git -C $L commit -m x",
             "L=@OUT@; dd if=a of=$L/f",
         ],
@@ -83,17 +85,55 @@ fn hooks_directory_behind_a_variable_is_blocked() {
 }
 
 #[test]
-fn the_last_unconditional_assignment_wins() {
+fn a_variable_assigned_twice_asks() {
     assert_verdicts(
-        GuardVerdict::Block,
+        GuardVerdict::Ask,
         &[
             "L=@OUT@; L=@REPO@; touch $L/f",
             "L=@OUT@ L=@REPO@; touch $L/f",
+            "L=@REPO@; L=@OUT@; touch $L/f",
+            "L=@OUT@; touch $L/f; L=@REPO@; touch $L/f",
         ],
     );
+}
+
+#[test]
+fn an_unusual_variable_name_asks() {
     assert_verdicts(
-        GuardVerdict::Allow,
-        &["L=@REPO@; L=@OUT@; touch $L/f", "L=$X; L=@OUT@; touch $L/f"],
+        GuardVerdict::Ask,
+        &[
+            "RPROMPT=@OUT@; RPS1=@REPO@/.git/hooks; touch $RPROMPT/pre-commit",
+            "USERNAME=@OUT@; touch $USERNAME/f",
+            "UID=@OUT@\ntouch $UID/f",
+            "_=@OUT@; touch $_/f",
+            "SOME_NAME=@OUT@; touch $SOME_NAME/f",
+        ],
+    );
+}
+
+#[test]
+fn syntax_outside_the_simple_form_asks() {
+    assert_verdicts(
+        GuardVerdict::Ask,
+        &[
+            "true; L=@OUT@; touch $L/f",
+            "L=@OUT@ M=@OUT@/m; touch $L/f",
+            "L=@OUT@; >/dev/null L=@REPO@; touch $L/f",
+            "L=@OUT@; 2>&1 L=@REPO@; touch $L/f",
+            "L=@OUT@; touch $L/f # note",
+            "L=@OUT@; touch $L/f &",
+            "L=@OUT@; rm $L/*.log",
+            "L=@OUT@; echo x >| $L/f",
+            "L=@OUT@; echo x &> $L/f",
+            "L=@OUT@; echo x >&$L/f",
+            "L=@OUT@; echo \"$(date)\" >> $L/f",
+            "L=@OUT@; ./run.sh > $L/f",
+            "L=@OUT@; cat > $L/f <<EOF\nbody\nEOF",
+            "L=@OUT@; cat > $L/f <<-'E'\nbody\nE",
+            "L=@OUT@; cat > $L/f <<'E'x\nbody\nE\nEx",
+            "L=@OUT@; cat > $L/f <<'E'\nbody\nE ",
+            "L=@OUT@; cat > $L/f <<'E' 'a\nb'\nbody\nE",
+        ],
     );
 }
 
@@ -253,7 +293,120 @@ fn relative_targets_after_a_cd_through_a_variable_ask() {
             "L=@OUT@ || cd $L && touch f",
             "L=@OUT@/missing; cd $L; touch f",
             "L=@OUT@; cd $L && touch f",
+            "L=@OUT@; cd /; touch $L/f",
             "L=@REPO@; cd $L && git commit -m x",
+        ],
+    );
+}
+
+#[test]
+fn non_ascii_text_touching_a_variable_name_asks() {
+    assert_verdicts(
+        GuardVerdict::Ask,
+        &[
+            "L=@OUT@/x; echo hi > \"$L보고서.md\"",
+            "L=@OUT@/x; echo hi > $L보고서.md",
+            "L=@OUT@/x; rm -rf $L로그.git",
+            "L=@OUT@/x; echo x > $L로그.git/hooks/pre-commit",
+            "L=@OUT@/x; touch \"$Lé\"",
+        ],
+    );
+}
+
+#[test]
+fn heredoc_bodies_do_not_make_a_conditional_assignment_certain() {
+    assert_verdicts(
+        GuardVerdict::Ask,
+        &[
+            "L=@REPO@; false && cat <<E &&\n$(date)\nE\nL=@OUT@\ntouch $L/f",
+            "L=@REPO@; true || cat <<E ||\n$(date)\nE\nL=@OUT@\ntouch $L/f",
+            "L=@REPO@; cat <<E |\n$(date)\nE\nL=@OUT@\ntouch $L/f",
+            "L=@REPO@; false && cat <<'E' &&\nbody\nE\nL=@OUT@\ntouch $L/f",
+        ],
+    );
+}
+
+#[test]
+fn an_assignment_in_a_heredoc_body_of_an_earlier_command_asks() {
+    assert_verdicts(
+        GuardVerdict::Ask,
+        &[
+            "L=@OUT@; : <<E; touch $L; true\n$((L=5))\nE",
+            "L=@OUT@; : <<E && touch $L\n${L::=5}\nE",
+        ],
+    );
+}
+
+#[test]
+fn assigning_a_variable_the_shell_evaluates_asks() {
+    assert_verdicts(
+        GuardVerdict::Ask,
+        &[
+            "L=@OUT@; OPTIND=L=5; touch $L",
+            "L=@OUT@; HISTSIZE=L=5; touch $L",
+            "L=@OUT@; SECONDS=L=5; touch $L",
+            "L=@OUT@; RANDOM=L=5; touch $L",
+            "OPTIND=L=5 L=@OUT@; touch $L",
+        ],
+    );
+}
+
+#[test]
+fn assigning_one_of_a_tied_pair_asks() {
+    assert_verdicts(
+        GuardVerdict::Ask,
+        &[
+            "manpath=@OUT@; MANPATH=@REPO@; touch $manpath/f",
+            "MANPATH=@OUT@; manpath=@REPO@; touch $MANPATH/f",
+            "manpath=@OUT@; MANPATH=@REPO@/.git/hooks; touch $manpath/f",
+            "path=@OUT@; PATH=@REPO@; touch $path/f",
+            "fpath=@OUT@; FPATH=@REPO@; touch $fpath/f",
+            "cdpath=@OUT@; CDPATH=@REPO@; touch $cdpath/f",
+            "mailpath=@OUT@; MAILPATH=@REPO@; touch $mailpath/f",
+            "module_path=@OUT@; MODULE_PATH=@REPO@; touch $module_path/f",
+            "fignore=@OUT@; FIGNORE=@REPO@; touch $fignore/f",
+            "psvar=@OUT@; PSVAR=@REPO@; touch $psvar/f",
+            "watch=@OUT@; WATCH=@REPO@; touch $watch/f",
+            "PS1=@OUT@; PROMPT=@REPO@; touch $PS1/f",
+            "prompt=@OUT@; PS1=@REPO@; touch $prompt/f",
+            "PROMPT4=@OUT@; PS4=@REPO@; touch $PROMPT4/f",
+        ],
+    );
+}
+
+#[test]
+fn an_assignment_with_a_descriptor_redirection_asks() {
+    assert_verdicts(
+        GuardVerdict::Ask,
+        &[
+            "L=@REPO@/.git/hooks; L=@OUT@ 2>&9; touch $L/pre-commit",
+            "L=@REPO@; L=@OUT@ <&9; touch $L/f",
+            "L=@OUT@ 2>&9; touch $L/f",
+        ],
+    );
+}
+
+#[test]
+fn arithmetic_in_a_subscript_asks() {
+    assert_verdicts(
+        GuardVerdict::Ask,
+        &[
+            "L=@OUT@; X=abc; : $X[L=5]; touch $L",
+            "L=@OUT@; : \"$X[L=5]\"; touch $L",
+            "L=@OUT@; : ${X}[L=5]; touch $L",
+        ],
+    );
+}
+
+#[test]
+fn line_continuations_and_carriage_returns_ask() {
+    assert_verdicts(
+        GuardVerdict::Ask,
+        &[
+            "L=@OUT@; : $\\\n[L=5]; touch $L",
+            "L=@OUT@; : $\\\n((L=5)); touch $L",
+            "L=@REPO@; \rL=@OUT@; touch $L/f",
+            "L=@OUT@;\r\ntouch $L/f",
         ],
     );
 }
@@ -261,4 +414,89 @@ fn relative_targets_after_a_cd_through_a_variable_ask() {
 #[test]
 fn an_unterminated_command_line_keeps_variables_unknown() {
     assert_verdicts(GuardVerdict::Ask, &["L=@OUT@; touch $L/f; echo 'x"]);
+}
+
+/// Runs `command` in a scratch repository and reports whether it changed it.
+fn shell_writes_to_repo(shell: &[&str], command: &str) -> Option<bool> {
+    let repo = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(repo.path().join(".git/hooks")).unwrap();
+    let out = tempfile::tempdir().unwrap();
+    let command = command
+        .replace("@OUT@", &out.path().to_string_lossy())
+        .replace("@REPO@", &repo.path().to_string_lossy());
+    std::process::Command::new(shell[0])
+        .args(&shell[1..])
+        .arg(command)
+        .current_dir(repo.path())
+        .env("LC_ALL", "C.UTF-8")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .ok()?;
+    let count = |dir: &std::path::Path| std::fs::read_dir(dir).unwrap().count();
+    Some(count(repo.path()) != 1 || count(&repo.path().join(".git/hooks")) != 0)
+}
+
+#[test]
+fn commands_allowed_near_a_reference_leave_the_repo_alone_in_real_shells() {
+    let affixes = [
+        "",
+        "/",
+        "/f",
+        "보고서",
+        "f",
+        "_",
+        "1",
+        ".f",
+        "-f",
+        ",f",
+        ":h",
+        ":f",
+        "=f",
+        "%f",
+        "@",
+        "+",
+        "[1]",
+        "[L=5]",
+        "{a,b}",
+        "~",
+        "^",
+        "#",
+        "!",
+        "\r",
+        "\\\n",
+        "$L",
+        "/..",
+        "''",
+        "\"\"",
+        "'/f'",
+        "$M",
+    ];
+    let mut allowed = 0;
+    for reference in ["$L", "${L}"] {
+        for affix in affixes {
+            for word in [
+                format!("{reference}{affix}"),
+                format!("\"{reference}{affix}\""),
+                format!("{affix}{reference}"),
+            ] {
+                for command in [
+                    format!("L=@OUT@/x; M=@OUT@; touch {word}"),
+                    format!("L=@OUT@/x\nM=@OUT@\ncat > {word} <<'E' && true\n$((L=5)) 본문\nE\n"),
+                ] {
+                    if judge(&command).verdict != GuardVerdict::Allow {
+                        continue;
+                    }
+                    allowed += 1;
+                    for shell in [&["bash", "--norc", "-c"][..], &["zsh", "-f", "-c"][..]] {
+                        assert_ne!(
+                            shell_writes_to_repo(shell, &command),
+                            Some(true),
+                            "{shell:?} {command:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+    assert!(allowed > 0);
 }

@@ -3,7 +3,6 @@ use std::path::Path;
 use super::args::{assignment, is_device, program_name};
 use super::interpreters::{is_interpreter, is_shell};
 use super::lexer::{lex, RedirOp, Sep, Tok, Word};
-use super::vars::Vars;
 use super::{
     is_hooks_path, Anchor, BashAnalysis, BranchSwitch, BypassHit, BypassRule, Hit, HitKind,
     LexError, OpaqueCause, Wrapper, WriteRule,
@@ -54,17 +53,6 @@ impl Segment {
         }
         self.words.push(w);
     }
-
-    fn targets(&self) -> impl Iterator<Item = &Word> {
-        self.redirs.iter().filter_map(|(_, t)| t.as_ref())
-    }
-
-    fn expand(&mut self, vars: &Vars) {
-        let targets = self.redirs.iter_mut().filter_map(|(_, t)| t.as_mut());
-        for word in self.words.iter_mut().chain(targets) {
-            vars.expand(word);
-        }
-    }
 }
 
 pub(super) struct Analyzer<'a> {
@@ -80,7 +68,6 @@ pub(super) struct Analyzer<'a> {
 struct Shell {
     cwd: Anchor,
     env: Env,
-    vars: Vars,
     frames: Vec<Frame>,
     /// The cwd the current and-or list started in.
     list_cwd: Anchor,
@@ -103,11 +90,10 @@ enum Frame {
 }
 
 impl Shell {
-    fn new(cwd: &Anchor, env: &Env, vars: Vars) -> Shell {
+    fn new(cwd: &Anchor, env: &Env) -> Shell {
         Shell {
             cwd: cwd.clone(),
             env: env.clone(),
-            vars,
             frames: Vec::new(),
             list_cwd: cwd.clone(),
             list_conditional: false,
@@ -260,14 +246,7 @@ impl Analyzer<'_> {
     ) -> Result<(), LexError> {
         let toks = lex(src, lenient)?;
         let outer_switch = self.switch.clone();
-        // In a nested script a variable may be the outer shell's: `bash -c
-        // "…$x"` expands `$x` before the inner shell starts.
-        let vars = if depth == 0 && !lenient {
-            Vars::default()
-        } else {
-            Vars::sealed()
-        };
-        let mut sh = Shell::new(cwd, env, vars);
+        let mut sh = Shell::new(cwd, env);
         let mut seg = Segment::default();
         let mut after_pipe = false;
         let mut i = 0;
@@ -280,7 +259,6 @@ impl Analyzer<'_> {
                         && matches!(toks.get(i + 1), Some(Tok::Sep(Sep::RParen))) =>
                 {
                     seg = Segment::default();
-                    sh.vars.seal();
                     sh.func_pending = true;
                     i += 1;
                 }
@@ -288,11 +266,7 @@ impl Analyzer<'_> {
                     let sep = *sep;
                     let before_pipe = sep == Sep::Pipe;
                     let propagate = !after_pipe && !before_pipe && sep != Sep::Amp;
-                    if sep == Sep::LParen {
-                        sh.vars.seal();
-                    }
                     self.flush(&mut seg, &mut sh, depth, propagate);
-                    sh.vars.leave(sep);
                     self.carry_switch(sep == Sep::And);
                     sh.separator(sep);
                     after_pipe = before_pipe;
@@ -319,9 +293,6 @@ impl Analyzer<'_> {
 
     fn flush(&mut self, seg: &mut Segment, sh: &mut Shell, depth: usize, propagate: bool) {
         let mut segment = std::mem::take(seg);
-        sh.vars
-            .enter(&segment.words, &segment.targets().collect::<Vec<_>>());
-        segment.expand(&sh.vars);
         let opens_group = segment
             .words
             .first()
@@ -373,7 +344,8 @@ impl Analyzer<'_> {
     }
 
     fn scan_substitutions(&mut self, seg: &Segment, cwd: &Anchor, env: &Env, depth: usize) {
-        for word in seg.words.iter().chain(seg.targets()) {
+        let targets = seg.redirs.iter().filter_map(|(_, t)| t.as_ref());
+        for word in seg.words.iter().chain(targets) {
             for body in &word.subs {
                 self.run_nested(body, cwd, env, depth, OpaqueCause::Substitution, "$(");
             }

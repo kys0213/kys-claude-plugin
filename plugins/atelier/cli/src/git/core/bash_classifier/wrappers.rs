@@ -393,7 +393,7 @@ fn substitute_find_placeholder(word: &Word, root: &Word) -> Word {
         quoted: root.quoted,
         dyn_at: root.dyn_at.or(Some(root.text.len() + 1)),
         tilde: root.tilde,
-        ..Word::default()
+        subs: Vec::new(),
     }
 }
 
