@@ -1,7 +1,7 @@
 ---
 name: html-report
 description: 보고서 성격 산출물을 단일 파일 HTML 레포트로 만드는 기준 — 만들지 판단, 형식 사다리와 형식 선택(표·다이어그램 먼저), 골격(ASD-STE100 의 설명·절차·안전 지시 구분)과 변화형 골격(지금 → 바뀐 뒤 → 남는 위험, 문제 번호, 본문/부록), 용어 사전, 탭·반응형 카드 배치, Mermaid 다이어그램 규칙, 렌더링·가로 넘침 검증과 파일만 보는 판정, 저장·전달. communicate 스킬 내부 참조 문서.
-version: 1.5.0
+version: 1.5.1
 user-invocable: false
 ---
 
@@ -69,7 +69,7 @@ Andrej Karpathy 는 LLM 출력을 이해하기 쉽게 만드는 형식을 네 �
 
 템플릿 `${CLAUDE_PLUGIN_ROOT}/skills/communicate/assets/report-template.html` 을 복사해서 채운다.
 
-Karpathy 가 제안한 대로 **ASD-STE100 을 빌려 쓴다.** 문장은 전면 수준이다 (`writing-standards.md §문장`). 구조도 STE100 이 나누는 세 가지 글을 따른다 — 설명하는 글(descriptive writing), 따라 하는 글(procedural writing), 안전 지시(safety instructions). 섹션마다 이 셋 중 하나만 담는다.
+Karpathy 가 제안한 대로 **ASD-STE100 을 빌려 쓴다.** 문장은 전면 수준이다 (`writing-standards.md §문장`). 구조도 STE100 이 나누는 세 가지 글을 따른다 — 설명하는 글, 따라 하는 글, 안전 지시. 섹션마다 이 셋 중 하나만 담는다.
 
 | 순서 | 영역 | STE100 글 종류 | 담는 것 | 언제 |
 |---|---|---|---|---|
