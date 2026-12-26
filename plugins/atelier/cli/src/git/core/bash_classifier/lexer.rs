@@ -9,6 +9,22 @@ pub(crate) struct Word {
     pub(crate) tilde: bool,
     /// Bodies of the `$(…)` and backtick substitutions inside the word.
     pub(crate) subs: Vec<String>,
+    /// Byte index in `text` where the first quoted part starts.
+    pub(super) quoted_from: Option<usize>,
+    /// The plain `$name` and `${name}` references, in order.
+    pub(super) params: Vec<Param>,
+    /// Some dynamic part is not in `params`.
+    pub(super) other_dyn: bool,
+    /// Expanding the word may assign a variable, as `$((x=1))` does.
+    pub(super) may_assign: bool,
+}
+
+/// A variable reference at `start..end` in the word's text.
+#[derive(Debug, Clone)]
+pub(crate) struct Param {
+    pub(super) name: String,
+    pub(super) start: usize,
+    pub(super) end: usize,
 }
 
 impl Word {
@@ -32,10 +48,20 @@ impl Word {
     }
 
     fn push_dyn(&mut self, c: char) {
+        self.other_dyn = true;
+        self.push_dyn_start(c);
+    }
+
+    fn push_dyn_start(&mut self, c: char) {
         if self.dyn_at.is_none() {
             self.dyn_at = Some(self.text.len());
         }
         self.text.push(c);
+    }
+
+    fn mark_quoted(&mut self) {
+        self.quoted = true;
+        self.quoted_from.get_or_insert(self.text.len());
     }
 
     pub(super) fn is(&self, s: &str) -> bool {
@@ -51,8 +77,7 @@ impl Word {
             text: self.text[offset..].to_string(),
             quoted: self.quoted,
             dyn_at: self.dyn_at.and_then(|i| i.checked_sub(offset)),
-            tilde: false,
-            subs: Vec::new(),
+            ..Word::default()
         }
     }
 }
@@ -75,7 +100,7 @@ pub(crate) enum RedirOp {
     In,
     HereString,
     HereDoc,
-    /// Carries the command substitutions of an expanding heredoc body.
+    /// Carries the expansions of an expanding heredoc body.
     HereBody,
     Dup,
 }
@@ -331,22 +356,23 @@ impl Lexer {
     }
 
     /// Consumes the bodies of the heredocs opened on the line just ended. An
-    /// expanding body's substitutions are attached to that line's command.
+    /// expanding body's expansions are attached to that line's command.
     fn read_heredoc_bodies(&mut self) {
         for doc in std::mem::take(&mut self.heredocs) {
             let mut body = String::new();
             self.scan_heredoc_body(&doc.delimiter, doc.strip_tabs, Some(&mut body));
-            let subs = if doc.expands {
-                substitutions_in(&body)
+            let body = if doc.expands {
+                expansions_in(&body)
             } else {
-                Vec::new()
+                Word::default()
             };
-            if !subs.is_empty() {
+            if !body.subs.is_empty() || body.may_assign {
                 let at = self.toks.len() - 1;
                 let carrier = Word {
                     text: "<<".to_string(),
                     dyn_at: Some(0),
-                    subs,
+                    subs: body.subs,
+                    may_assign: body.may_assign,
                     ..Word::default()
                 };
                 self.toks.insert(at, Tok::Word(carrier));
@@ -365,14 +391,14 @@ impl Lexer {
                     match self.next() {
                         None | Some('\n') => {}
                         Some(escaped) => {
+                            w.mark_quoted();
                             w.push_lit(escaped);
-                            w.quoted = true;
                         }
                     }
                 }
                 '\'' => {
                     self.pos += 1;
-                    w.quoted = true;
+                    w.mark_quoted();
                     loop {
                         match self.next() {
                             None => {
@@ -386,7 +412,7 @@ impl Lexer {
                 }
                 '"' => {
                     self.pos += 1;
-                    w.quoted = true;
+                    w.mark_quoted();
                     self.read_double_quoted(&mut w)?;
                 }
                 '$' => self.read_dollar(&mut w, false)?,
@@ -469,6 +495,7 @@ impl Lexer {
         match self.peek_at(1) {
             Some('(') => {
                 let arithmetic = self.peek_at(2) == Some('(');
+                w.may_assign |= arithmetic;
                 w.push_dyn('$');
                 self.pos += 1;
                 let open = w.text.len();
@@ -481,35 +508,72 @@ impl Lexer {
                 Ok(())
             }
             Some('{') => {
-                w.push_dyn('$');
+                let start = w.text.len();
+                w.push_dyn_start('$');
                 self.pos += 1;
                 loop {
                     match self.next() {
-                        None => return self.unterminated(LexError::UnterminatedSubstitution),
+                        None => {
+                            w.other_dyn = true;
+                            return self.unterminated(LexError::UnterminatedSubstitution);
+                        }
                         Some(c) => {
                             w.text.push(c);
                             if c == '}' {
-                                return Ok(());
+                                break;
                             }
                         }
                     }
                 }
+                let name = w.text[start + 2..w.text.len() - 1].to_string();
+                w.may_assign |= !is_variable_name(&name);
+                let end = w.text.len();
+                self.push_param(w, name, start, end, self.pos);
+                Ok(())
             }
             Some('\'') if !in_double_quotes => {
                 self.pos += 2;
                 w.quoted = true;
+                // Not every ANSI-C escape is decoded, so the text is unreliable
+                // from its first character.
+                w.quoted_from = Some(0);
                 self.read_ansi_c(w)
             }
             Some(n) if n.is_alphanumeric() || "_?$@*#!-".contains(n) => {
-                w.push_dyn('$');
+                let start = w.text.len();
+                w.push_dyn_start('$');
                 self.pos += 1;
+                let name: String = self.chars[self.pos..]
+                    .iter()
+                    .take_while(|c| c.is_ascii_alphanumeric() || **c == '_')
+                    .collect();
+                let end = start + 1 + name.len();
+                let after = self.pos + name.len();
+                self.push_param(w, name, start, end, after);
                 Ok(())
             }
-            _ => {
+            next => {
+                w.may_assign |= next == Some('[');
                 w.push_lit('$');
                 self.pos += 1;
                 Ok(())
             }
+        }
+    }
+
+    /// Records the reference unless what follows it, at `after`, could change
+    /// what it means: zsh reads `$x[1]` and `$x:h` as part of the expansion,
+    /// and a line continuation may lengthen the name.
+    fn push_param(&self, w: &mut Word, name: String, start: usize, end: usize, after: usize) {
+        let modified = match self.chars.get(after) {
+            Some('[' | ':') => true,
+            Some('\\') => self.chars.get(after + 1) == Some(&'\n'),
+            _ => false,
+        };
+        if modified || !is_variable_name(&name) {
+            w.other_dyn = true;
+        } else {
+            w.params.push(Param { name, start, end });
         }
     }
 
@@ -700,7 +764,13 @@ impl Lexer {
     }
 }
 
-fn substitutions_in(body: &str) -> Vec<String> {
+fn is_variable_name(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// A word holding only the substitutions and assignments `body` expands to.
+fn expansions_in(body: &str) -> Word {
     let mut lx = Lexer::new(body, true);
     let mut w = Word::default();
     while let Some(c) = lx.peek() {
@@ -715,7 +785,7 @@ fn substitutions_in(body: &str) -> Vec<String> {
             _ => lx.pos += 1,
         }
     }
-    w.subs
+    w
 }
 
 fn unescape_backtick(body: &str) -> String {

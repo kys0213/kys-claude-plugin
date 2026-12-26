@@ -9,6 +9,7 @@ mod files;
 mod git;
 pub(crate) mod interpreters;
 pub(crate) mod lexer;
+mod vars;
 mod wrappers;
 
 use std::path::{Path, PathBuf};
