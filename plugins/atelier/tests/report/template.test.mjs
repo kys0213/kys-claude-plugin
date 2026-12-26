@@ -12,6 +12,7 @@ const TEMPLATES = {
 }
 const headings = (html) => [...html.matchAll(/<section>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1])
 const block = (html, re) => html.match(re)?.[0]
+const GLOSSARY = /\n  <section>\s*<h2>용어 사전<\/h2>[\s\S]*?<\/section>\n/
 
 for (const [name, template] of Object.entries(TEMPLATES)) {
   const count = (re) => [...template.matchAll(re)].length
@@ -56,6 +57,18 @@ for (const [name, template] of Object.entries(TEMPLATES)) {
       assert.doesNotMatch(bakeDiagrams(template, svgs), /https?:\/\//)
     })
 
+    test('ships the glossary unfilled, so a forgotten one fails validation', () => {
+      assert.ok(inspectReport(block(template, GLOSSARY) ?? '').placeholders.length > 0)
+    })
+
+    test('leaves no trace of the glossary once its section is deleted', () => {
+      const without = template.replace(GLOSSARY, '')
+
+      assert.deepEqual(headings(without), headings(template).filter((h) => h !== '용어 사전'))
+      assert.doesNotMatch(without, /용어/)
+      assert.doesNotMatch(without, /href="#/)
+    })
+
     test('keeps mermaid blocks and placeholders out of html comments, where the baker would still see them', () => {
       for (const [comment] of template.matchAll(/<!--[\s\S]*?-->/g)) {
         assert.doesNotMatch(comment, /class="mermaid"|data-fill/, comment)
@@ -75,8 +88,8 @@ describe('change report template', () => {
     }
   })
 
-  test('orders tabs as now, after, remaining risks, then appendix and sources', () => {
-    assert.deepEqual(headings(change), ['지금', '바뀐 뒤', '남는 위험', '확인 절차', '부록', '근거'])
+  test('orders tabs as now, after, remaining risks, then appendix, glossary and sources', () => {
+    assert.deepEqual(headings(change), ['지금', '바뀐 뒤', '남는 위험', '확인 절차', '부록', '용어 사전', '근거'])
   })
 
   test('puts one before/after diagram pair in the always-visible conclusion box', () => {
@@ -85,7 +98,7 @@ describe('change report template', () => {
   })
 
   test('the base template keeps its own section names', () => {
-    assert.deepEqual(headings(base), ['대상 설명', '주의할 점', '확인 절차', '결정과 버린 선택지', '상세', '근거'])
+    assert.deepEqual(headings(base), ['대상 설명', '주의할 점', '확인 절차', '결정과 버린 선택지', '상세', '용어 사전', '근거'])
   })
 })
 

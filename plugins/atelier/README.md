@@ -29,7 +29,7 @@ Epic 2 ([#766](https://github.com/kys0213/kys-claude-plugin/issues/766))에서 c
 
 ```
 /atelier:spec-write   # 합의된 설계를 스펙 문서 계층(DESIGN→concerns→flows)으로 작성
-/atelier:communicate  # 맥락 전달 작문 기준 (독자 수준·맥락 이전·채널 적응) — 공유/보고/문서 작성 시 사용, 보고서는 HTML 레포트
+/atelier:communicate  # 맥락 전달 작문 기준 (표준 용어와 용어 사전·맥락 이전·채널 적응) — 공유/보고/문서 작성 시 사용, 보고서는 HTML 레포트
 /atelier:git          # git 워크플로우 (커밋·push·PR·충돌 해결·리뷰 정리·이슈 우선순위)
 /atelier:orchestrator # 위임/병렬 분해·worktree 격리·머지 조정 (기본 자율 주행, HITL opt-out)
 /atelier:grill        # 설계를 대화로 생성(발산→수렴)하거나 이미 있는 계획을 심문 (빈틈·가정 드러내기)
@@ -46,7 +46,7 @@ Epic 2 ([#766](https://github.com/kys0213/kys-claude-plugin/issues/766))에서 c
 ### 출력 스타일 (플러그인 레벨 자동 적용)
 
 `output-styles/communicate.md` 가 `force-for-plugin` 으로 플러그인 활성화 시 자동 적용되어,
-매 턴의 채팅 응답을 communicate 스킬의 기준선(결론 먼저 · 해요체 단문 · 개조식 · 군더더기 제거)으로 정제합니다.
+매 턴의 채팅 응답을 communicate 스킬의 기준선(결론 먼저 · 해요체 단문 · 개조식 · 군더더기 제거 · 표준 용어와 용어 사전)으로 정제합니다.
 대화 밖 독자용 산출물(슬랙 공유·PR 본문·문서)은 여전히 `/atelier:communicate` skill 이 담당합니다.
 보고서(분석·조사·진행 보고)는 표·Mermaid 다이어그램 위주에 섹션을 탭으로 넘겨 보는 반응형 단일 파일 HTML 레포트로 만듭니다. 설계 검토·장애 분석처럼 바뀌는 것을 다루는 보고서는 "지금 → 바뀐 뒤 → 남는 위험" 변화형 골격(`report-template-change.html`)을 씁니다. 다이어그램은 SVG 로 구워 넣습니다 (`scripts/report/render-report.mjs` 로 렌더링·탭·가로 넘침 검증, `--check` 로 브라우저 없이 파일 상태만 판정).
 
