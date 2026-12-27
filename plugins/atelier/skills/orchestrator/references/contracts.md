@@ -45,7 +45,7 @@ sub-agent 는 메인 대화 히스토리를 보지 못하므로 prompt 는 자�
 | 4 | 범위 | 무엇을 하고 무엇을 하지 말 것. 편집 위임은 이 task 의 편집 파일 목록을 보이스카웃 정리 범위로 싣고, 범위 밖 위반은 정리하지 말고 보고하라는 출구와 정리·기능 커밋 분리를 함께 싣는다 |
 | 5 | 출력 형식 | 결과를 어떤 형태로 돌려줄지. 어떤 채널로 돌려줄지는 11번이 따로 규정한다 |
 | 6 | 검증 기준 | 완료를 무엇으로 확인할지 |
-| 7 | worktree 격리 준수 | 격리 위임 시 필수. shell 로 쓰는 대상(redirect · `sed -i` · 스크립트)은 자기 worktree 안 경로로만 — 편집 도구와 git 의 부모 repo 변경은 하네스가 거부하지만 shell 쓰기는 통과한다(Claude Code 2.1.222 이상) · 이미 만든 변경은 reset·checkout 하지 말고 stash 로 보존한 뒤 보고 |
+| 7 | worktree 격리 준수 | 격리 위임 시 필수. shell 로 쓰는 대상(redirect · `sed -i` · 스크립트)은 자기 worktree 안 경로로만 — 하네스는 편집 도구의 부모 repo 변경을 막지만, git 은 명령 문구에서 부모 repo 를 가리킨다고 알 수 있을 때만 막고 shell 쓰기는 막지 않는다(Claude Code 2.1.222 이상) · 이미 만든 변경은 reset·checkout 하지 말고 stash 로 보존한 뒤 보고 |
 | 8 | 재위임 금지 | 다른 agent 에게 넘기지 말고 직접 수행하고, 막히면 실패 사유와 함께 종료. teammate 가 편집을 격리 subagent 에 넘기는 한 단계만 예외 |
 | 9 | base 확인 + 규약 브랜치 생성 | 격리 위임 시 필수. base 가 위임 시점 epic HEAD 인지 확인해 뒤처졌으면 맞춘 뒤, §브랜치 규약 의 이름으로 브랜치를 만들고 그 위에서만 커밋 |
 | 10 | 금지에는 출구를 함께 | 금지 계약마다 "대신 무엇을 하라"를 짝짓는다. 금지만 주면 sub-agent 는 그 상황에서 뭐라도 해야 하므로 위반이 재발한다 |
@@ -109,7 +109,7 @@ sub-agent 는 메인 대화 히스토리를 보지 못하므로 prompt 는 자�
 | `spec_resolved` | 스캔한 spec 경로 목록 + 미결 0. spec 입력이 아니면 `해당 없음` | 생략은 판정이 아니다 |
 | `integration_verify` | `command` + `run_at` (`before_merge` \| `after_merge`). 최종 통합 검증 게이트는 `run_at` 과 무관하게 epic 최종 HEAD 에서 같은 `command` 를 한 번 더 돈다. tracked 변경이 있는 런은 필수, 없으면 해당 없음 | — |
 | `hard_stops` | 멈추는 조건 목록. spec 입력 런이면 "spec 미결 발견"이 기본 포함 | 예산과 무관하게 즉시 |
-| `log_dir` | repo 밖 세션 scratchpad `<scratchpad>/orchestrator/<run-id>/` — run-id 는 epic 이름 또는 경량 런 식별자 | — |
+| `log_dir` | repo 밖 세션 scratchpad `<scratchpad>/orchestrator/<run-id>/` — run-id 는 epic 이름 또는 경량 런 식별자. scratchpad 경로를 받지 못한 세션은 `${TMPDIR:-/tmp}/atelier-orchestrator/<repo 디렉토리명>/<run-id>/` | — |
 | `max_loops` (+ 가능하면 시간·턴 상한) | 기본 10 · 런마다 계약에 고정 | 멈추고 보고 |
 | `max_redispatch_per_task` — 실패와 게이트 reject 후 수정 재위임 | 2~3 | 해당 작업 hard stop |
 | `max_council_rounds` | 2 | 협의체 종료 후 보고 |
@@ -126,11 +126,11 @@ sub-agent 는 메인 대화 히스토리를 보지 못하므로 prompt 는 자�
 등록 여부의 판정은 `SKILL.md §기본값 표` 의 표 7 이 갖는다. 이 절은 등록하기로 한 뒤의 위치와 형식이다.
 
 - **위치**: `<log_dir>/tasks.md` 한 파일이고 메인만 쓴다. 경량 런도 등록 대상이면 만든다. 하네스에 작업 목록 도구가 있어도 런의 작업 상태는 거기 싣지 않고 이 파일에만 적는다.
-- **상태 표** (파일 맨 위, 한 task = 한 행): `| id | 상태 | 담당 | 선행 | 브랜치 |`. id 는 숫자이고 1 부터 늘리며 다시 쓰지 않는다 — gap task 도 이어서 낸다. 이미 쓰던 epic 에 이 파일 없이 들어오면 `<epic>-t*` 브랜치의 가장 큰 번호 다음부터 낸다. 상태는 `pending | in_progress | completed` 뿐이다.
+- **상태 표** (파일 맨 위, 한 task = 한 행): `| id | 상태 | 담당 | 선행 | 브랜치 |`. id 는 숫자이고 1 부터 늘리며 다시 쓰지 않는다 — gap task 도 이어서 낸다. 이미 쓰던 epic 에 이 파일도 요약에 남은 id 도 없이 들어오면 `<epic>-t*` 브랜치의 가장 큰 번호 다음부터 낸다. 상태는 `pending | in_progress | completed` 뿐이다.
 - **task 블록** (표 아래, `## t<id> · <목적>`): `- 범위:` · `- 예상 변경 파일:` · `- 위험도:` · `- 검증 기준:` · `- 게이트 관점:` — `§task 도출 계약` 의 나머지 항목이다. 도출 때 한 번 쓴다.
 - **의존성**: 선행 task id 를 `선행` 열에 적는다. `pending` 이고 선행이 전부 `completed` 인 행이 작업 가능이다 — 막힘은 따로 적지 않는다.
 - **상태 전이**: dispatch 시 `in_progress` 와 담당 · 브랜치를 적고, 머지·완료 시 `completed`. 재위임은 같은 행의 담당 · 브랜치를 새 값으로 바꾼다.
-- **다시 읽기**: 대화가 요약된 뒤와 재진입 시 기억이 아니라 이 파일을 먼저 읽는다. 새 세션은 `log_dir` 이 다르므로, 종료 보고나 사용자가 알려 준 이전 `log_dir` 의 파일이 있으면 그 내용을 새 `log_dir` 로 옮겨 이어 쓴다.
+- **다시 읽기**: 대화가 요약된 뒤와 재진입 시 이 파일을 먼저 읽고, 요약의 상태와 다르면 파일을 믿는다. 파일이 없으면 요약의 상태를 `<epic>-t*` 브랜치 · epic 의 커밋과 대조한 뒤 같은 id 로 파일을 다시 만든다. 새 세션은 `log_dir` 이 다르므로, 종료 보고나 사용자가 알려 준 이전 `log_dir` 의 파일이 있으면 그 내용을 새 `log_dir` 로 옮겨 이어 쓴다.
 - **추적 범위**: 작업 상태만 적고 산출 내용은 적지 않는다.
 
 ## task 도출 계약

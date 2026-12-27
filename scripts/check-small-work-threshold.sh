@@ -35,8 +35,8 @@ once "$COPY" "사본" '파일이 [0-9]+개 이하이고, 추가와 삭제를 더
 [ "$owner" = "$copy" ] ||
   fail "수치가 다르다 (파일 수 · 줄 수) — 정의 $owner / 사본 $copy. 정의에 맞춰 사본을 고친다"
 
-OWNER_EXCEPTION='A mechanical find-and-replace has one rule that fixes the search string and its replacement; its occurrences that need no decision stay out of both counts, and those that need one are counted as usual. Afterwards, search for the old string and give a reason for each occurrence kept.'
-COPY_EXCEPTION='    - **기계적 치환은 세지 않는다**: 찾을 문자열과 바꿀 문자열이 규칙 하나로 정해지고 바꿀 곳마다 판단이 필요 없는 치환은 파일 수와 줄 수에서 뺀다. 치환 뒤 옛 표현이 남은 곳이 없는지 검색으로 확인하고, 일부러 남긴 곳은 이유를 적는다. 판단이 필요한 곳이 섞이면 그 부분은 센다.'
+OWNER_EXCEPTION='A mechanical find-and-replace has one rule that fixes the search string and its replacement; its occurrences that need no decision stay out of both counts, and those that need one are counted as usual. Afterwards, read the changed lines in the diff, search for the old string, and give a reason for each occurrence kept.'
+COPY_EXCEPTION='    - **기계적 치환은 세지 않는다**: 찾을 문자열과 바꿀 문자열이 규칙 하나로 정해지고 바꿀 곳마다 판단이 필요 없는 치환은 파일 수와 줄 수에서 뺀다. 치환 뒤 바뀐 줄을 diff 로 보고, 옛 표현이 남은 곳이 없는지 검색으로 확인하고, 일부러 남긴 곳은 이유를 적는다. 판단이 필요한 곳이 섞이면 그 부분은 센다.'
 
 [ "$(grep '^description:' "$OWNER" | grep -oF -- "$OWNER_EXCEPTION" | wc -l | tr -d ' ')" -eq 1 ] ||
   fail "기계적 치환 예외가 정의에 정확히 한 번 있지 않다: $OWNER — 문구를 바꿨으면 이 스크립트의 두 문구와 사본을 함께 고친다"
