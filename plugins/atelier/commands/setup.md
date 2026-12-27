@@ -76,6 +76,12 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/ensure-binary.sh"
 
    > 서브커맨드의 수행 순서·플래그 의미(warm-up·감지·마이그레이션·등록, `--scope`, `--dry-run`, 멱등성)는
    > `git` skill 이 정합니다.
+4. **worktree 기준 제안** — settings.json 을 고치지 않고 아래 조각과 영향을 안내만 합니다. 적용 여부는 사용자가 정합니다. `~/.claude/settings.json` 에 `worktree.baseRef` 가 이미 있으면 생략합니다.
+   ```json
+   { "worktree": { "baseRef": "head" } }
+   ```
+   - 기본값(`"fresh"`)은 새 worktree 를 원격 기본 브랜치에서 만듭니다. 그래서 현재 브랜치에만 있는 커밋이 격리된 작업자에게 보이지 않습니다. `"head"` 는 현재 HEAD 에서 만듭니다.
+   - `claude --worktree` 로 여는 세션과 `EnterWorktree` 에도 적용됩니다. Claude Code 2.1.154 이상에서 씁니다.
 
 ## Step 2b — style 모듈
 
@@ -175,6 +181,13 @@ alias git-utils='atelier git'
 - 덮어쓰기를 거부하고 `Error: <message>` 를 stderr 에 출력하며 exit 1 로 끝납니다 — 사용자에게 파일 상태를 보여주고 수동 복구를 안내합니다
 
 ## Output Examples
+
+**worktree 기준 제안 (git 모듈):**
+```
+격리된 작업자가 현재 브랜치의 커밋을 보려면 ~/.claude/settings.json 에 아래 설정을 넣으세요. setup 은 이 파일을 고치지 않았어요.
+{ "worktree": { "baseRef": "head" } }
+`claude --worktree` 로 여는 세션도 원격 기본 브랜치가 아니라 현재 HEAD 에서 시작하게 돼요.
+```
 
 **guard 등록 성공 (project scope — 감지값 pin):**
 ```json

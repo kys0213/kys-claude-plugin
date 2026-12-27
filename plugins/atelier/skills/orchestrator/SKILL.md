@@ -1,12 +1,12 @@
 ---
 name: orchestrator
-description: Use this skill for any edit or document larger than a small edit, and for research or verification that reads several files (codebase surveys, the impact or side effects of a change, root-cause hunts, comparing options), parallel fan-out, sequential pipelines, long-running agent teams, and autonomous self-driving runs (decompose→dispatch→merge without human intervention). A small edit touches at most 2 files and at most 20 added plus deleted lines, counted over the whole request with generated and lock files included; it may be done directly, with the usual checks. Open this skill once the work passes either limit. During a run, the main agent is the factory supervisor — it decomposes, dispatches workers, inspects their output, and feeds back on mistakes instead of doing the work itself. Fact checks, a lookup whose target is known, and chat answers need no skill. Requests count alike in Korean or English. "자율주행" (also "자율 모드") is this plugin's term for an autonomous run carried through to the end.
+description: Use this skill for any edit or document larger than a small edit, and for research or verification that reads several files (codebase surveys, the impact or side effects of a change, root-cause hunts, comparing options), parallel fan-out, sequential pipelines, long-running agent teams, and autonomous self-driving runs (decompose→dispatch→merge without human intervention). A small edit touches at most 2 files and at most 20 added plus deleted lines, counted over the whole request with generated and lock files included; it may be done directly, with the usual checks. A mechanical find-and-replace has one rule that fixes the search string and its replacement; its occurrences that need no decision stay out of both counts, and those that need one are counted as usual. Afterwards, read the changed lines in the diff, search for the old string, and give a reason for each occurrence kept. Renaming a public function or a settings key with stored data needs the user's approval first. Open this skill once the work passes either limit. During a run, the main agent is the factory supervisor — it decomposes, dispatches workers, inspects their output, and feeds back on mistakes instead of doing the work itself. Fact checks, a lookup whose target is known, and chat answers need no skill. Requests count alike in Korean or English. "자율주행" (also "자율 모드") is this plugin's term for an autonomous run carried through to the end.
 version: 0.1.0
 ---
 
 # Orchestrator Skill
 메인은 공장장이다 — 일을 분해 · 위임 · 검수 · 통합하고, 작업자가 틀리면 고쳐 주지 않고 findings 로 피드백해 다시 맡긴다. **작은 작업을 넘는 편집 · 문서 산출물과, 여러 파일을 읽는 조사에 연다.** 작은 작업의 수치 기준은 이 스킬의 description(small edit)이 소유하고 본문은 이름만 쓴다. 사용자가 직접 수행을 지시하면 그 지시가 앞선다.
-작은 작업은 직접 해도 되고 위임해도 된다. 요청 하나의 변경 전체를 나누기 전 기준으로 세고, 자동 생성 파일 · lock 파일도 센다. 하다가 넘거나 넘을 것이 분명해지면 만든 변경을 작업 브랜치에 커밋하고 남은 일을 위임한다. 직접 해도 테스트 · lint · 편집 전 Read · 사용자 승인 규칙은 그대로다. **이 허용은 런 밖에서만 성립한다** — `references/procedures.md §진입 절차` 를 시작한 때부터 종료 보고까지의 메인은 크기와 무관하게 `§불변식` 1 을 따른다.
+작은 작업은 직접 해도 되고 위임해도 된다. 요청 하나의 변경 전체를 나누기 전 기준으로 세고, 자동 생성 파일 · lock 파일도 센다. 기계적 치환은 description 의 정의와 조건대로 세지 않는다. 하다가 넘거나 넘을 것이 분명해지면 만든 변경을 작업 브랜치에 커밋하고 남은 일을 위임한다. 직접 해도 테스트 · lint · 편집 전 경로 규칙 로드 · 사용자 승인 규칙은 그대로다. **이 허용은 런 밖에서만 성립한다** — `references/procedures.md §진입 절차` 를 시작한 때부터 종료 보고까지의 메인은 크기와 무관하게 `§불변식` 1 을 따른다.
 작은 작업 말고도 사실 확인 · 대상이 정해진 단발 조회 · 채팅 답변에는 이 스킬을 열지 않는다. 런 안의 위임 비용은 메인이 직접 일해서가 아니라 표 1 의 tier · effort 를 낮춰 줄인다.
 판단은 모델이 한다. 이 문서가 소유하는 것은 넷뿐이다 — 불변식 · 정지 조건 · 환경 계약 · 기본값.
 
@@ -18,7 +18,7 @@ version: 0.1.0
 | 2 | 원문·전체 diff·리뷰 전문을 메인 컨텍스트로 반입 | 작업 id·변경 파일 목록·verdict·기록 경로만 받는다. 산출물이 응답 텍스트인 경량 런은 그 보고 본문만 예외 |
 | 3 | 메인이 worktree 또는 다른 브랜치로 진입 | worktree 경로를 지정해 읽거나 read-only 로 위임한다 |
 | 4 | 저장소 안 tracked 편집을 격리 없이 위임 | 언제나 worktree 격리. 공유 checkout 을 쓰는 teammate 가 편집하면 격리 subagent 로 형태 전환 |
-| 5 | 편집 도구의 파일 경로에 부모 repo 절대경로 | worktree 절대경로만 — 어긋나면 worktree 경로로 재지정 |
+| 5 | 격리 작업자가 shell 로(redirect · `sed -i` · 스크립트) 부모 repo 에 쓰기 — 하네스가 shell 쓰기는 막지 않는다 | 쓰는 대상은 자기 worktree 안 경로만. 편집 도구와 git 이 부모 repo 접근으로 거부되면 우회하지 않고 worktree 경로로 재지정 |
 | 6 | 격리 위임을 한 메시지에 여러 건 싣거나 생성 확인 전에 다음 건을 싣는 것, 가드 명령을 worktree 안에서 실행 | 한 건씩 싣고 worktree 목록에 등장했는지 확인한 뒤 진행. 가드 세 명령(`references/procedures.md §직렬 dispatch 와 토폴로지`)은 메인 working tree 에서 |
 | 7 | 브랜치·tree 가 어긋난 채로 진행 | 복구 절차를 먼저 돌리고(변경은 보존한다) 그다음 정지·보고 |
 | 8 | 머지 직후 가드 생략 | 매 머지 직후 넷을 확인 — 브랜치가 epic 이고 tree clean · HEAD 가 방금 통합한 후보의 tip · author 방침 판정을 거침(방침 없음이면 기본값 적용 사실을 기록) · in-flight worktree 가 epic 최신 HEAD 기준 |
@@ -116,7 +116,7 @@ effort 는 tier 와 독립된 축이다 — 같은 tier 안에서 추론 깊이�
 | 경로 | 등급 | 비가용이면 |
 |---|---|---|
 | 아키텍트 협의체 | 필수 | 폴백 금지 — 즉시 에스컬레이션 |
-| 자문 소집 — 자문단은 team member 로만 띄운다. 단발 subagent 는 매 소집마다 맥락을 다시 실어야 하므로 쓰지 않는다 | 필수 | 자문을 생략하고 원래 하려던 에스컬레이션으로. 단발 subagent 로 흉내 금지 |
+| 자문 소집 — 자문단은 team member 로만 띄운다. 소집마다 새 subagent 를 띄우면 맥락을 다시 실어야 하므로 쓰지 않는다 | 필수 | 자문을 생략하고 원래 하려던 에스컬레이션으로. 단발 subagent 로 흉내 금지 |
 | 검토 게이트 (세운 관점 전부) | 선호 | 단발 subagent 폴백 — 세운 관점 수는 유지 |
 | 그 밖의 왕복 위임 | 선호 | 단발 폴백 허용 |
 
@@ -170,7 +170,7 @@ effort 는 tier 와 독립된 축이다 — 같은 tier 안에서 추론 깊이�
 | 축 | 판정 |
 |---|---|
 | 우선순위 왼쪽부터 — 단계별 확인 명시 / 종료 조건 판정 가능 / 판정 불가 | HITL / 자율(기본값) / 진입 보류 — 합의 전까지 HITL 규칙 |
-| 산출물이 파일(tracked 변경 · 문서 파일 · 외부 시스템 쓰기)이면 / 응답 텍스트뿐이면 | Task 등록 / 미등록 |
+| 산출물이 파일(tracked 변경 · 문서 파일 · 외부 시스템 쓰기)이면 / 응답 텍스트뿐이면 | 작업 상태 파일에 등록 / 미등록 |
 | 계획된 산출물에 tracked 변경 있음 / 없음 / repo 밖 편집 | 무거운 경로 / 경량 경로 / 격리 불가 · 순차로 낮춤 · 보고 |
 
 ## 계약과 절차

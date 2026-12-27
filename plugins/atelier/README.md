@@ -122,7 +122,7 @@ orchestrator 규약 일부를 집행합니다. model 미지정만 **차단**하�
 - 메인 model 의 집행 위임 상한(Fable→Opus, Opus→Opus, Sonnet→Sonnet, Haiku→Haiku)을 넘는 `model`
   을 지정하면 경고합니다. 자문 소집은 상한을 정당하게 넘으므로 차단하지 않고, 경고 문구가 무시해도 됨을
   안내합니다.
-- 메인 대화가 compaction 될 때 orchestrator 런 상태(epic 이름·log_dir·task 상태 등)를 요약에
+- 메인 대화가 compaction 될 때 orchestrator 런 상태(epic 이름·log_dir·작업 상태 파일 위치·task 상태 등)를 요약에
   보존하라는 지시를 덧붙입니다.
 
 판정은 전부 CLI(`atelier orchestrator spawn-check` / `atelier orchestrator compact-note`)가
