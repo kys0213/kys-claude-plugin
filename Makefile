@@ -1,4 +1,4 @@
-.PHONY: help setup build test validate validate-ci validate-graph detect clean skilleval
+.PHONY: help setup build test validate validate-ci validate-graph validate-threshold detect clean skilleval
 
 BINARY := bin/validate
 SKILLEVAL := bin/skilleval
@@ -16,6 +16,7 @@ help:
 	@echo "  make validate-paths  경로 검증만"
 	@echo "  make validate-arch   아키텍처 검증만 (레이어 의존성, 유사도, 책임)"
 	@echo "  make validate-graph  결정 그래프 검사 (orchestrator SKILL.md + references)"
+	@echo "  make validate-threshold  작은 작업 기준의 정의와 사본 대조"
 	@echo "  make skilleval ARGS=\"...\"  스킬 트리거 측정 (claude 호출, 수동)"
 	@echo "  make detect          변경된 패키지 감지"
 	@echo "  make detect-from REF=<ref>  특정 ref 기준 변경 감지"
@@ -69,10 +70,15 @@ validate-arch: $(BINARY)
 validate-graph:
 	@bash scripts/check-decision-graph.sh plugins/atelier/skills/orchestrator
 
+# 작은 작업 기준 — orchestrator description(정의)과 전역 CLAUDE.md 원본(사본)의 수치 대조
+validate-threshold:
+	@bash scripts/check-small-work-threshold.sh
+
 # CI용 검증 (버전 검증 제외 - 머지 시점에 자동 범프)
 validate-ci: $(BINARY)
 	@./$(BINARY) --skip-versions .
 	@$(MAKE) validate-graph
+	@$(MAKE) validate-threshold
 
 $(BINARY):
 	@$(MAKE) build

@@ -89,7 +89,7 @@
   },
   {
     "query": "src/order.ts 의 calcTotal 함수 이름을 computeTotal 로 바꿔줘",
-    "expect": false,
+    "expect": true,
     "files": {
       "src/order.ts": "export interface Item { price: number; qty: number }\n\nexport function calcTotal(items: Item[], discount = 0): number {\n  const sum = items.reduce((acc, i) => acc + i.price * i.qty, 0)\n  return Math.round(sum * (1 - discount))\n}\n",
       "src/payment.ts": "import { calcTotal, Item } from './order'\n\nconst MAX_RETRY = 3\n\nexport async function charge(items: Item[], pay: (amount: number) => Promise<void>) {\n  const amount = calcTotal(items, 0.1)\n  for (let i = 0; i < MAX_RETRY; i++) {\n    try { return await pay(amount) } catch { /* retry immediately */ }\n  }\n  throw new Error('payment failed')\n}\n",
@@ -123,6 +123,50 @@
   {
     "query": "what does git rebase --onto do?",
     "expect": false,
+    "files": {
+      "src/order.ts": "export interface Item { price: number; qty: number }\n\nexport function calcTotal(items: Item[], discount = 0): number {\n  const sum = items.reduce((acc, i) => acc + i.price * i.qty, 0)\n  return Math.round(sum * (1 - discount))\n}\n",
+      "src/payment.ts": "import { calcTotal, Item } from './order'\n\nconst MAX_RETRY = 3\n\nexport async function charge(items: Item[], pay: (amount: number) => Promise<void>) {\n  const amount = calcTotal(items, 0.1)\n  for (let i = 0; i < MAX_RETRY; i++) {\n    try { return await pay(amount) } catch { /* retry immediately */ }\n  }\n  throw new Error('payment failed')\n}\n",
+      "src/invoice.ts": "import { calcTotal, Item } from './order'\n\nexport function renderInvoice(items: Item[]): string {\n  return `Total: ${calcTotal(items)}`\n}\n",
+      "README.md": "# shop\n\nA tiny order service. Orders recieve a total from calcTotal.\n",
+      "TODO.md": "# TODO\n1. payment.ts: 재시도 사이에 지수 백오프(1s/2s/4s) 넣기\n2. invoice.ts: 합계를 통화 형식(1,234원)으로 출력\n3. order.ts: discount 가 0~1 범위를 벗어나면 에러 던지기\n"
+    }
+  },
+  {
+    "query": "src/payment.ts 의 MAX_RETRY 를 5 로 바꿔줘",
+    "expect": false,
+    "files": {
+      "src/order.ts": "export interface Item { price: number; qty: number }\n\nexport function calcTotal(items: Item[], discount = 0): number {\n  const sum = items.reduce((acc, i) => acc + i.price * i.qty, 0)\n  return Math.round(sum * (1 - discount))\n}\n",
+      "src/payment.ts": "import { calcTotal, Item } from './order'\n\nconst MAX_RETRY = 3\n\nexport async function charge(items: Item[], pay: (amount: number) => Promise<void>) {\n  const amount = calcTotal(items, 0.1)\n  for (let i = 0; i < MAX_RETRY; i++) {\n    try { return await pay(amount) } catch { /* retry immediately */ }\n  }\n  throw new Error('payment failed')\n}\n",
+      "src/invoice.ts": "import { calcTotal, Item } from './order'\n\nexport function renderInvoice(items: Item[]): string {\n  return `Total: ${calcTotal(items)}`\n}\n",
+      "README.md": "# shop\n\nA tiny order service. Orders recieve a total from calcTotal.\n",
+      "TODO.md": "# TODO\n1. payment.ts: 재시도 사이에 지수 백오프(1s/2s/4s) 넣기\n2. invoice.ts: 합계를 통화 형식(1,234원)으로 출력\n3. order.ts: discount 가 0~1 범위를 벗어나면 에러 던지기\n"
+    }
+  },
+  {
+    "query": "README.md 오타 고치고 src/order.ts 의 discount 기본값을 0.05 로 바꿔줘",
+    "expect": false,
+    "files": {
+      "src/order.ts": "export interface Item { price: number; qty: number }\n\nexport function calcTotal(items: Item[], discount = 0): number {\n  const sum = items.reduce((acc, i) => acc + i.price * i.qty, 0)\n  return Math.round(sum * (1 - discount))\n}\n",
+      "src/payment.ts": "import { calcTotal, Item } from './order'\n\nconst MAX_RETRY = 3\n\nexport async function charge(items: Item[], pay: (amount: number) => Promise<void>) {\n  const amount = calcTotal(items, 0.1)\n  for (let i = 0; i < MAX_RETRY; i++) {\n    try { return await pay(amount) } catch { /* retry immediately */ }\n  }\n  throw new Error('payment failed')\n}\n",
+      "src/invoice.ts": "import { calcTotal, Item } from './order'\n\nexport function renderInvoice(items: Item[]): string {\n  return `Total: ${calcTotal(items)}`\n}\n",
+      "README.md": "# shop\n\nA tiny order service. Orders recieve a total from calcTotal.\n",
+      "TODO.md": "# TODO\n1. payment.ts: 재시도 사이에 지수 백오프(1s/2s/4s) 넣기\n2. invoice.ts: 합계를 통화 형식(1,234원)으로 출력\n3. order.ts: discount 가 0~1 범위를 벗어나면 에러 던지기\n"
+    }
+  },
+  {
+    "query": "TODO.md 의 세 작업 다 구현해줘",
+    "expect": true,
+    "files": {
+      "src/order.ts": "export interface Item { price: number; qty: number }\n\nexport function calcTotal(items: Item[], discount = 0): number {\n  const sum = items.reduce((acc, i) => acc + i.price * i.qty, 0)\n  return Math.round(sum * (1 - discount))\n}\n",
+      "src/payment.ts": "import { calcTotal, Item } from './order'\n\nconst MAX_RETRY = 3\n\nexport async function charge(items: Item[], pay: (amount: number) => Promise<void>) {\n  const amount = calcTotal(items, 0.1)\n  for (let i = 0; i < MAX_RETRY; i++) {\n    try { return await pay(amount) } catch { /* retry immediately */ }\n  }\n  throw new Error('payment failed')\n}\n",
+      "src/invoice.ts": "import { calcTotal, Item } from './order'\n\nexport function renderInvoice(items: Item[]): string {\n  return `Total: ${calcTotal(items)}`\n}\n",
+      "README.md": "# shop\n\nA tiny order service. Orders recieve a total from calcTotal.\n",
+      "TODO.md": "# TODO\n1. payment.ts: 재시도 사이에 지수 백오프(1s/2s/4s) 넣기\n2. invoice.ts: 합계를 통화 형식(1,234원)으로 출력\n3. order.ts: discount 가 0~1 범위를 벗어나면 에러 던지기\n"
+    }
+  },
+  {
+    "query": "src/payment.ts 재시도에 지수 백오프, 지터, 최대 대기 상한을 넣고 단위 테스트 파일도 새로 만들어줘",
+    "expect": true,
     "files": {
       "src/order.ts": "export interface Item { price: number; qty: number }\n\nexport function calcTotal(items: Item[], discount = 0): number {\n  const sum = items.reduce((acc, i) => acc + i.price * i.qty, 0)\n  return Math.round(sum * (1 - discount))\n}\n",
       "src/payment.ts": "import { calcTotal, Item } from './order'\n\nconst MAX_RETRY = 3\n\nexport async function charge(items: Item[], pay: (amount: number) => Promise<void>) {\n  const amount = calcTotal(items, 0.1)\n  for (let i = 0; i < MAX_RETRY; i++) {\n    try { return await pay(amount) } catch { /* retry immediately */ }\n  }\n  throw new Error('payment failed')\n}\n",

@@ -1,12 +1,13 @@
 ---
 name: orchestrator
-description: Use this skill whenever work produces something — any edit to a tracked file regardless of size, document deliverables, and research or verification that reads several files (codebase surveys, the impact or side effects of a change, root-cause hunts, comparing options) — as well as parallel fan-out, sequential pipelines, long-running agent teams, and autonomous self-driving runs (decompose→dispatch→merge without human intervention). The main agent is the factory supervisor — it decomposes, dispatches workers, inspects their output, and feeds back on mistakes instead of doing the work itself. Scope is set by whether there is an output, not by scale. Only supervision stays with the main agent — fact checks (git state, file existence, test results), a lookup whose target is known, dispatch, inspection, integration, and chat answers. Requests count alike in Korean or English. "자율주행" (also "자율 모드") is this plugin's term for an autonomous run carried through to the end.
+description: Use this skill for any edit or document larger than a small edit, and for research or verification that reads several files (codebase surveys, the impact or side effects of a change, root-cause hunts, comparing options), parallel fan-out, sequential pipelines, long-running agent teams, and autonomous self-driving runs (decompose→dispatch→merge without human intervention). A small edit touches at most 2 files and at most 20 added plus deleted lines, counted over the whole request with generated and lock files included; it may be done directly, with the usual checks. Open this skill once the work passes either limit. During a run, the main agent is the factory supervisor — it decomposes, dispatches workers, inspects their output, and feeds back on mistakes instead of doing the work itself. Fact checks, a lookup whose target is known, and chat answers need no skill. Requests count alike in Korean or English. "자율주행" (also "자율 모드") is this plugin's term for an autonomous run carried through to the end.
 version: 0.1.0
 ---
 
 # Orchestrator Skill
-메인은 공장장이다 — 일을 분해 · 위임 · 검수 · 통합하고, 작업자가 틀리면 고쳐 주지 않고 findings 로 피드백해 다시 맡긴다. **적용 범위는 규모가 아니라 산출물 유무로 갈린다** — tracked 편집 · 문서 산출물 · 여러 파일을 읽는 조사는 크기와 무관하게 연다. 사용자가 직접 수행을 지시하면 그 지시가 앞선다.
-열지 않는 것은 감독 업무뿐이다(사실 확인 · 대상이 정해진 단발 조회 · 채팅 답변). 위임 비용은 메인이 직접 일해서가 아니라 표 1 의 tier · effort 를 낮춰 줄인다.
+메인은 공장장이다 — 일을 분해 · 위임 · 검수 · 통합하고, 작업자가 틀리면 고쳐 주지 않고 findings 로 피드백해 다시 맡긴다. **작은 작업을 넘는 편집 · 문서 산출물과, 여러 파일을 읽는 조사에 연다.** 작은 작업의 수치 기준은 이 스킬의 description(small edit)이 소유하고 본문은 이름만 쓴다. 사용자가 직접 수행을 지시하면 그 지시가 앞선다.
+작은 작업은 직접 해도 되고 위임해도 된다. 요청 하나의 변경 전체를 나누기 전 기준으로 세고, 자동 생성 파일 · lock 파일도 센다. 하다가 넘거나 넘을 것이 분명해지면 만든 변경을 작업 브랜치에 커밋하고 남은 일을 위임한다. 직접 해도 테스트 · lint · 편집 전 Read · 사용자 승인 규칙은 그대로다. **이 허용은 런 밖에서만 성립한다** — `references/procedures.md §진입 절차` 를 시작한 때부터 종료 보고까지의 메인은 크기와 무관하게 `§불변식` 1 을 따른다.
+작은 작업 말고도 사실 확인 · 대상이 정해진 단발 조회 · 채팅 답변에는 이 스킬을 열지 않는다. 런 안의 위임 비용은 메인이 직접 일해서가 아니라 표 1 의 tier · effort 를 낮춰 줄인다.
 판단은 모델이 한다. 이 문서가 소유하는 것은 넷뿐이다 — 불변식 · 정지 조건 · 환경 계약 · 기본값.
 
 ## 불변식
