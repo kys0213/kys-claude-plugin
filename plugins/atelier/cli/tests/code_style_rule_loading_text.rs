@@ -28,9 +28,50 @@ fn markdown_files(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
-fn omits_edit_and_write(sentence: &str) -> bool {
-    let about_loading = sentence.contains("로드") || sentence.contains("주입");
-    about_loading && sentence.contains("Read") && !sentence.contains("Read·Edit·Write")
+fn contains_any(text: &str, words: &[&str]) -> bool {
+    words.iter().any(|word| text.contains(word))
+}
+
+fn misstates_rule_loading(sentence: &str) -> bool {
+    let about_rule_loading = contains_any(sentence, &["규칙", "룰", "지침"])
+        && contains_any(sentence, &["로드", "주입"])
+        && sentence.contains("Read");
+    let omits_a_tool = !sentence.contains("Edit") || !sentence.contains("Write");
+    let compact: String = sentence.split_whitespace().collect();
+    let denies_edit_or_write = contains_any(
+        &compact,
+        &[
+            "Edit로는로드되지않",
+            "Edit로는주입되지않",
+            "Write로는로드되지않",
+            "Write로는주입되지않",
+        ],
+    );
+    about_rule_loading && (omits_a_tool || denies_edit_or_write)
+}
+
+#[test]
+fn flags_sentences_that_misstate_rule_loading() {
+    for sentence in [
+        "지침은 그 이름의 파일을 Read 할 때만 로드된다",
+        "룰은 Read·Edit 로 다룰 때 로드된다",
+        "규칙은 Read 할 때만 주입되고 새 파일 Write 로는 주입되지 않는다",
+        "규칙은 Read 로 로드되고 Edit, Write로는 로드되지 않는다",
+    ] {
+        assert!(misstates_rule_loading(sentence), "{sentence}");
+    }
+}
+
+#[test]
+fn accepts_correct_or_unrelated_sentences() {
+    for sentence in [
+        "파일을 Read해서 데이터를 로드한다",
+        "규칙은 Read, Edit, Write 로 파일을 다룰 때 로드된다",
+        "규칙은 `Read`/`Edit`/`Write` 로 다룰 때 주입된다",
+        "규칙은 Read·Edit·Write 로는 로드되고 `sed -i` 로는 로드되지 않는다",
+    ] {
+        assert!(!misstates_rule_loading(sentence), "{sentence}");
+    }
 }
 
 #[test]
@@ -63,7 +104,7 @@ fn installed_rules_do_not_tie_loading_to_read_alone() {
             text.lines()
                 .enumerate()
                 .flat_map(|(i, line)| line.split(". ").map(move |s| (i + 1, s)))
-                .filter(|(_, sentence)| omits_edit_and_write(sentence))
+                .filter(|(_, sentence)| misstates_rule_loading(sentence))
                 .map(|(line, sentence)| format!("{name}:{line}: {sentence}"))
                 .collect::<Vec<_>>()
         })
