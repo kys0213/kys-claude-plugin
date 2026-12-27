@@ -1,7 +1,7 @@
 ---
 name: html-report
 description: 보고서 성격 산출물을 단일 파일 HTML 레포트로 만드는 기준 — 만들지 판단, 형식 사다리와 형식 선택(표·다이어그램 먼저), 골격(ASD-STE100 의 설명·절차·안전 지시 구분)과 변화형 골격(지금 → 바뀐 뒤 → 남는 위험, 문제 번호, 본문/부록), 용어 사전, 탭·반응형 카드 배치, Mermaid 다이어그램 규칙, 렌더링·가로 넘침 검증과 파일만 보는 판정, 저장·전달. communicate 스킬 내부 참조 문서.
-version: 1.5.0
+version: 1.5.1
 user-invocable: false
 ---
 
@@ -69,7 +69,7 @@ Andrej Karpathy 는 LLM 출력을 이해하기 쉽게 만드는 형식을 네 �
 
 템플릿 `${CLAUDE_PLUGIN_ROOT}/skills/communicate/assets/report-template.html` 을 복사해서 채운다.
 
-Karpathy 가 제안한 대로 **ASD-STE100 을 빌려 쓴다.** 문장은 전면 수준이다 (`writing-standards.md §문장`). 구조도 STE100 이 나누는 세 가지 글을 따른다 — 설명하는 글(descriptive writing), 따라 하는 글(procedural writing), 안전 지시(safety instructions). 섹션마다 이 셋 중 하나만 담는다.
+Karpathy 가 제안한 대로 **ASD-STE100 을 빌려 쓴다.** 문장은 전면 수준이다 (`writing-standards.md §문장`). 구조도 STE100 이 나누는 descriptive writing, procedural writing, safety instructions 를 따른다. 섹션마다 이 셋 중 하나만 담는다. 아래 표는 이 셋을 차례로 `설명`, `절차`, `안전 지시` 로 적는다.
 
 | 순서 | 영역 | STE100 글 종류 | 담는 것 | 언제 |
 |---|---|---|---|---|
@@ -88,7 +88,7 @@ Karpathy 가 제안한 대로 **ASD-STE100 을 빌려 쓴다.** 문장은 전면
 
 ### 변화형 골격
 
-**바뀌는 것을 다루는 보고서**는 2·3·5·6번 자리를 아래로 바꿔 쓴다. 설계 검토, 장애 원인 분석과 재발 방지, 개선 제안, 이전(마이그레이션) 계획이 여기에 든다. 템플릿은 `${CLAUDE_PLUGIN_ROOT}/skills/communicate/assets/report-template-change.html` 이다.
+**바뀌는 것을 다루는 보고서**는 2·3·5·6번 자리를 아래로 바꿔 쓴다. 설계 검토, 장애 원인 분석과 재발 방지, 개선 제안, 마이그레이션 계획이 여기에 든다. 템플릿은 `${CLAUDE_PLUGIN_ROOT}/skills/communicate/assets/report-template-change.html` 이다.
 
 고르는 기준: 결론을 "지금은 A 인데 B 로 바꾼다(바꾸자)"로 쓸 수 있고, 지금 구조에서 깨지는 지점을 셀 수 있으면 변화형이다. 바뀌는 것이 없는 조사 결과, 진행 보고, 인수인계, 결정 전의 선택지 비교는 기본 골격을 쓴다.
 
@@ -135,7 +135,7 @@ classDef added fill:#dafbe1,stroke:#1a7f37,stroke-width:2px,color:#1f2328
 | 자리 | 독자가 하는 일 | 담는 것 |
 |---|---|---|
 | 본문 (결론 ~ 남는 위험) | 이해하고 판단한다 | 흐름도, 번호로 짝 지은 문제·해결 표, 남는 위험, 요청 |
-| 부록 | 필요할 때 찾아본다 | 값, 계약(입출력 형식), 설정, 결정 전문. 용어는 §용어 사전 에 둔다 |
+| 부록 | 필요할 때 찾아본다 | 값, 계약, 설정, 결정 전문. 용어는 §용어 사전 에 둔다 |
 
 - 가르는 질문: "이것을 건너뛰어도 판단할 수 있는가?" 그렇다면 부록이다.
 - 본문 탭의 카드가 6개를 넘으면 부록으로 옮기지 않고 본문을 줄인다. 부록은 넘친 카드를 받는 자리가 아니다.
