@@ -44,6 +44,9 @@ CLAUDE.md 「책임 경계 (CLI vs Skill/Agent)」의 "변환은 도구에, 결�
 예산 · 임계 · 횟수의 **수치**는 `references/contracts.md §예산과 가드레일 값` 에만 있다.
 다른 절은 값 대신 **이름**("루프 상한", "task 당 재위임 상한")만 쓴다.
 
+예외는 하나다. 스킬을 열지 말지 정하는 **작은 작업 기준**은 열기 전에 보여야 하므로 frontmatter `description` 이 소유한다.
+본문과 references 는 이름만 쓴다. 전역 CLAUDE.md 원본에 두는 사본은 `scripts/check-small-work-threshold.sh` 가 대조한다.
+
 ## 7. 다른 문서는 이 스킬을 이름으로만 부른다
 
 다른 스킬·룰·커맨드·에이전트가 이 스킬의 파일 경로나 `§절 이름` 을 가리키게 두지 않는다 — 스킬 이름(`orchestrator`)으로만 부른다.
