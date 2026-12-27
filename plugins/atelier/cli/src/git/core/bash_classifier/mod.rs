@@ -7,14 +7,15 @@ mod analyzer;
 mod args;
 mod files;
 mod git;
-mod interpreters;
-mod lexer;
+mod inline_vars;
+pub(crate) mod interpreters;
+pub(crate) mod lexer;
 mod wrappers;
 
 use std::path::{Path, PathBuf};
 
+use crate::shared::path::normalize;
 use analyzer::Analyzer;
-use args::normalize;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClassifyInput {
@@ -42,7 +43,6 @@ pub enum BypassRule {
     HooksPathConfig,
     HooksPathEnv,
     HookSkipEnv,
-    /// A write into a repository's `.git/hooks` directory.
     HooksDirWrite,
 }
 
@@ -122,28 +122,29 @@ pub enum Anchor {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum LexError {
+pub(crate) enum LexError {
     UnterminatedQuote,
     UnterminatedSubstitution,
 }
 
 pub fn classify(input: &ClassifyInput) -> BashAnalysis {
     let cwd = Anchor::Path(normalize(&input.cwd));
+    let substituted = inline_vars::substitute(&input.command);
+    let command = substituted.as_deref().unwrap_or(&input.command);
     let mut analyzer = Analyzer::new(input.home.as_deref());
     if analyzer
-        .run_script(&input.command, &cwd, &Vec::new(), 0, false)
+        .run_script(command, &cwd, &Vec::new(), 0, false)
         .is_ok()
     {
         return analyzer.out;
     }
     let mut analyzer = Analyzer::new(input.home.as_deref());
-    let _ = analyzer.run_script(&input.command, &cwd, &Vec::new(), 0, true);
-    let program = input.command.split_whitespace().next().unwrap_or("");
+    let _ = analyzer.run_script(command, &cwd, &Vec::new(), 0, true);
+    let program = command.split_whitespace().next().unwrap_or("");
     analyzer.opaque(OpaqueCause::Unparsed, program, &cwd);
     analyzer.out
 }
 
-/// Whether `path` lies in a `.git/hooks` directory.
 pub fn is_hooks_path(path: &Path) -> bool {
     let parts: Vec<_> = path.components().collect();
     parts

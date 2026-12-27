@@ -1,23 +1,22 @@
 ---
-description: atelier 통합 환경을 초기화합니다 (git / style / workflow 모듈 선택 + 기존 hook 마이그레이션 + guard hook 관리)
+description: atelier 통합 환경을 초기화합니다 (git / style 모듈 선택 + 기존 hook 마이그레이션 + guard hook 관리)
 argument-hint: ""
 allowed-tools: ["Bash", "Read", "Write", "Edit", "AskUserQuestion"]
 ---
 
 # atelier setup
 
-흡수된 plugin(git-utils, coding-style, workflow-guide 등)의 설정을 단일 진입점으로 통합합니다.
+흡수된 plugin(git-utils, coding-style 등)의 설정을 단일 진입점으로 통합합니다.
 모듈을 선택해 설치하고, 기존 frozen plugin 경로로 등록된 hook 을 atelier 로 마이그레이션합니다.
 
 > ⚠️ 기본적으로 모든 hook 은 user scope(`~/.claude/settings.json`)에 등록됩니다.
-> 등록은 LLM 이 settings.json 을 직접 편집하지 않고 **atelier CLI** 로 수행합니다
-> (`.claude/rules/tool-layer-boundary.md`).
+> 등록은 LLM 이 settings.json 을 직접 편집하지 않고 **atelier CLI** 로 수행합니다.
 > - Default Branch Guard 2종 → `atelier git setup guard --scope <user|project>` (감지·마이그레이션·등록을 한 번에)
 > - 그 외 개별 hook → `atelier git hook register ... --project-dir "$HOME"`
 
 setup 이 settings.json 에 등록하는 hook 은 **CLI 직접 호출 형태뿐**입니다 (`atelier git guard write ...` — 바이너리가 PATH 에서 해석되므로 버전 비의존). 이는 setup 시점에 프로젝트별 값(예: `--default-branch <감지값>`)을 주입해야 하기 때문입니다.
 
-> 플러그인에 번들된 `.sh` hook(`check-cli-version`·`session-baseline`·`suggest-simplify`·`push-check`·`ensure-agent-teams`)은 플러그인이 `hooks/hooks.json` 으로 직접 선언합니다. 모두 비차단(exit 0)이라 모든 세션에 적용돼도 안전합니다 — 사용자 설정을 쓰는 `ensure-agent-teams` 는 userConfig `agent_teams` 동의로 self-gate 합니다 (README §Agent team 자동 활성화). setup 이 따로 등록하지 않습니다. `${CLAUDE_PLUGIN_ROOT}` 가 hook 실행 시점에 활성 버전으로 해석돼 frozen 이 없습니다 (`.claude/rules/tool-layer-boundary.md`).
+> 플러그인에 번들된 `.sh` hook(`check-cli-version`·`push-check`·`ensure-agent-teams`)은 플러그인이 `hooks/hooks.json` 으로 직접 선언합니다. 모두 비차단(exit 0)이라 모든 세션에 적용돼도 안전합니다 — 사용자 설정을 쓰는 `ensure-agent-teams` 는 userConfig `agent_teams` 동의로 self-gate 합니다. setup 이 따로 등록하지 않습니다. `${CLAUDE_PLUGIN_ROOT}` 가 hook 실행 시점에 활성 버전으로 해석돼 frozen 이 없습니다.
 
 ## Step 0 — atelier CLI 보장 (공통 선행)
 
@@ -32,7 +31,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/ensure-binary.sh"
 
 > Step 0 은 *setup 시점* 바이너리를 보장하고, plugin-declared SessionStart hook(`check-cli-version`)이
 > *이후 버전 드리프트*를 알립니다 — 둘이 한 쌍입니다.
-> 이미 설치된 환경의 버전 동기화(CLI 갱신 + 복사형 산출물 드리프트 점검·갱신)는 setup 대신 `/atelier:update` 를 실행하세요 — 신규 모듈 설치·hook 등록은 하지 않습니다.
+> 이미 설치된 환경의 버전 동기화(CLI 갱신 + 복사형 산출물 드리프트 점검·갱신 + 새로 추가된 정책 룰 설치)는 setup 대신 `/atelier:update` 를 실행하세요 — 고르지 않은 모듈 설치와 hook 등록은 하지 않습니다.
 
 ## Step 1 — 설치 모듈 선택
 
@@ -41,19 +40,20 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/ensure-binary.sh"
 | 선택 | 수행 동작 | 출처 |
 |---|---|---|
 | `git` | GitHub 인증 확인 + `~/.git-workflow-env` 생성 + Default Branch Guard hook | git-utils setup |
-| `style` | `~/.claude/CLAUDE.md` 코딩 원칙 병합 + 문서 작성 정책 룰 설치 (user·project 스코프 선택) | coding-style setup |
-| `workflow` | `.claude/rules/agent-design-principles.md` 룰 설치 | workflow-guide install |
-| `all` | 위 세 가지 전부 | 신규 |
+| `style` | `~/.claude/CLAUDE.md` 코딩 원칙 병합 + 문서 작성 정책 룰 설치 (`~/.claude/rules/atelier/`) | coding-style setup |
+| `all` | 위 두 가지 전부 | 신규 |
 
 선택된 모듈만 아래 해당 Step 을 수행합니다.
 
 > 이미 설치된 환경이라면 모듈 선택 전에 복사형 산출물 현황을 먼저 확인할 수 있습니다 (read-only — CLI 설치가 전제이며, Step 0 이 이를 보장합니다):
 >
 > ```bash
-> atelier drift check --plugin-root "${CLAUDE_PLUGIN_ROOT}" --project-dir "${CLAUDE_PROJECT_DIR:-.}"
+> atelier drift check --plugin-root "${CLAUDE_PLUGIN_ROOT}"
 > ```
 >
-> `DRIFTED` 로 보고된 산출물의 모듈(`style` → CLAUDE.md 블록·user rules 복사본, `workflow` → rules 복사본)만 다시 선택하면 됩니다.
+> `DRIFTED`·`NEW` 는 `/atelier:update` 가 처리합니다. setup 에서는 `NOT_INSTALLED` 로 보고된 산출물의 모듈(`style` → CLAUDE.md 블록·정책 룰) 중 새로 설치할 것만 선택하면 됩니다.
+
+> setup 이 설치하는 룰은 전부 user scope(`~/.claude/rules/atelier/`)에만 설치합니다. 모든 프로젝트에 공통으로 깔리는 베이스 룰이라 레포마다 복사하지 않습니다. 언어별 코드 스타일 룰은 프로젝트 성격에 따르므로 setup 이 아니라 `/atelier:code-style` 이 프로젝트 `.claude/rules/atelier/code-style/` 에 설치합니다.
 
 > 이미 설치된 환경에서 guard hook 만 비활성화/재설정하려면 Step 5 (hook 관리 모드)로 바로 진행합니다.
 
@@ -75,32 +75,30 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/ensure-binary.sh"
    `Error: ...` 를 stderr 에 출력하고 exit 1 이므로, 이후 Step 을 진행하지 말고 사용자에게 안내합니다.
 
    > 서브커맨드의 수행 순서·플래그 의미(warm-up·감지·마이그레이션·등록, `--scope`, `--dry-run`, 멱등성)는
-   > `skills/git/references/cli-reference.md` §4. Guard hook 설치 (`setup guard`) 가 단일 출처입니다.
+   > `git` skill 이 정합니다.
+4. **worktree 기준 제안** — settings.json 을 고치지 않고 아래 조각과 영향을 안내만 합니다. 적용 여부는 사용자가 정합니다. `~/.claude/settings.json` 에 `worktree.baseRef` 가 이미 있으면 생략합니다.
+   ```json
+   { "worktree": { "baseRef": "head" } }
+   ```
+   - 기본값(`"fresh"`)은 새 worktree 를 원격 기본 브랜치에서 만듭니다. 그래서 현재 브랜치에만 있는 커밋이 격리된 작업자에게 보이지 않습니다. `"head"` 는 현재 HEAD 에서 만듭니다.
+   - `claude --worktree` 로 여는 세션과 `EnterWorktree` 에도 적용됩니다. Claude Code 2.1.154 이상에서 씁니다.
 
-## Step 2b — workflow 모듈
-
-`workflow` skill 의 §"설계 원칙 룰 설치" 절차를 수행합니다:
-
-1. `.claude/rules/` 디렉토리가 없으면 생성, 대상 파일이 존재하면 덮어쓸지 AskUserQuestion 으로 확인
-2. `${CLAUDE_PLUGIN_ROOT}/rules/agent-design-principles.md` 를 **내용 수정 없이 그대로** `.claude/rules/agent-design-principles.md` 에 복사
-
-## Step 2c — style 모듈
+## Step 2b — style 모듈
 
 `~/.claude/CLAUDE.md` 에 코딩 원칙 템플릿을 병합합니다 (워터마크 기반 중복 확인 — 기존 coding-style 로직 동일).
 
 - 템플릿 원본: `${CLAUDE_PLUGIN_ROOT}/templates/claude-md/CLAUDE.md`
 
-이어서 문서 작성 정책 룰(`paths:` 조건부 로드 — 해당 문서를 읽고 쓸 때만 주입)을 설치합니다. **설치 스코프를 AskUserQuestion 으로 선택**합니다:
+이어서 문서 작성 정책 룰(`paths:` 조건부 로드 — 해당 문서를 읽고 쓸 때만 주입)을 `~/.claude/rules/atelier/` 에 설치합니다:
 
-- 선택지: `[user (~/.claude/rules/atelier/ — 이 머신의 모든 프로젝트)]` `[project (<project>/.claude/rules/atelier/ — 이 레포 팀 공유, 버전 관리)]` `[둘 다]`
-- 선택된 스코프마다: 대상 디렉토리가 없으면 생성, 파일이 이미 존재하면 덮어쓸지 확인 후 `${CLAUDE_PLUGIN_ROOT}/rules/policies/` 의 정책 파일들을 **내용 수정 없이 그대로** 복사
+- 대상 디렉토리가 없으면 생성, 파일이 이미 존재하면 덮어쓸지 확인 후 `${CLAUDE_PLUGIN_ROOT}/rules/policies/` 의 정책 파일들을 **내용 수정 없이 그대로** 복사
 
-> 설치 대상 파일 목록은 CLI 의 `POLICY_RULES` 매니페스트(`drift/core/types.rs`)가 단일 출처입니다 — 이후 드리프트 점검·동기화(`drift check` / `drift sync --target user-rules|project-rules`)와 같은 목록을 봅니다.
+> 설치 대상 파일 목록은 atelier CLI 가 소유합니다 — 이후 드리프트 점검·동기화(`drift check` / `drift sync --target user-rules`)와 같은 목록을 봅니다.
 
 ## Step 3 — 기존 hook 마이그레이션 (frozen → atelier)
 
 기존 6개 plugin 사용자는 `~/.claude/settings.json` 에 **frozen plugin 경로**의 hook 이 박혀 있습니다.
-이를 atelier 로 재작성합니다. 현재 절차는 아래가 전부이며, 설계 배경은 `plans/atelier/03-migration.md §A.3` (plan — 시점 기록) 참조.
+이를 atelier 로 재작성합니다. 현재 절차는 아래가 전부입니다.
 
 ```
 1. atelier git hook list --project-dir "$HOME" 으로 현재 등록 현황 조회 (없으면 skip)
@@ -127,7 +125,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/ensure-binary.sh"
 | `github-autopilot/hooks/check-cli-version.sh` | **제거만** (재등록 안 함) — 플러그인이 `hooks/hooks.json` 으로 직접 선언 |
 | `github-autopilot/hooks/guard-pr-base.sh` | **제거만** (재등록 안 함) — 스크립트 삭제됨 |
 | `github-autopilot/hooks/protect-stagnation.sh` | **제거만** (재등록 안 함) — 스크립트 삭제됨 |
-| `coding-style/hooks/suggest-simplify.sh` | **제거만** (재등록 안 함) — 플러그인이 `hooks/hooks.json` 으로 직접 선언 |
+| `coding-style/hooks/suggest-simplify.sh` | **제거만** (재등록 안 함) — 스크립트 삭제됨 |
 | `git-utils/scripts/default-branch-guard-hook.sh` (또는 구버전 atelier 동명 스크립트) | **unregister 만** — 재등록은 `atelier git setup guard` 가 담당 |
 | `git-utils/scripts/default-branch-guard-commit-hook.sh` (또는 구버전 atelier 동명 스크립트) | **unregister 만** — 재등록은 `atelier git setup guard` 가 담당 |
 
@@ -183,6 +181,13 @@ alias git-utils='atelier git'
 - 덮어쓰기를 거부하고 `Error: <message>` 를 stderr 에 출력하며 exit 1 로 끝납니다 — 사용자에게 파일 상태를 보여주고 수동 복구를 안내합니다
 
 ## Output Examples
+
+**worktree 기준 제안 (git 모듈):**
+```
+격리된 작업자가 현재 브랜치의 커밋을 보려면 ~/.claude/settings.json 에 아래 설정을 넣으세요. setup 은 이 파일을 고치지 않았어요.
+{ "worktree": { "baseRef": "head" } }
+`claude --worktree` 로 여는 세션도 원격 기본 브랜치가 아니라 현재 HEAD 에서 시작하게 돼요.
+```
 
 **guard 등록 성공 (project scope — 감지값 pin):**
 ```json

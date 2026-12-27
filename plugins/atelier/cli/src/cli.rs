@@ -1,7 +1,6 @@
-//! Top-level atelier clap router. Dispatches `atelier <subsystem> <args...>` to
-//! the absorbed subsystems by re-parsing the trailing args with each
-//! subsystem's own clap surface. This keeps the subsystems' argument grammars
-//! independent and unchanged from their standalone CLIs.
+//! Top-level atelier clap router. Dispatches `atelier <subsystem> <args...>` by
+//! re-parsing the trailing args with each subsystem's own clap surface, so each
+//! subsystem owns its argument grammar, `--help` and `--version`.
 
 use clap::Parser;
 
@@ -9,7 +8,7 @@ use clap::Parser;
 #[command(
     name = "atelier",
     version,
-    about = "Unified development workflow CLI (drift, git, session, orchestrator)"
+    about = "Unified development workflow CLI (drift, code-style, git, session, orchestrator)"
 )]
 pub struct AtelierCli {
     #[command(subcommand)]
@@ -25,6 +24,13 @@ pub enum AtelierCommand {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
+    /// Project-scope code-style rule install, update and drift check
+    #[command(disable_help_flag = true)]
+    CodeStyle {
+        /// Arguments forwarded verbatim to the code-style subsystem
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
     /// git-utils workflow automation CLI
     #[command(disable_help_flag = true)]
     Git {
@@ -32,7 +38,7 @@ pub enum AtelierCommand {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// Session-scoped hook helpers (baseline / simplify-check / push-check)
+    /// Session-scoped hook helpers (push-check / ensure-env)
     #[command(disable_help_flag = true)]
     Session {
         /// Arguments forwarded verbatim to the session subsystem
@@ -48,15 +54,17 @@ pub enum AtelierCommand {
     },
 }
 
-/// Parses argv and dispatches to the selected subsystem, returning a process
-/// exit code. Each subsystem re-parses its own args so its grammar (and
-/// `--help`/`--version`) behaves exactly as the standalone CLI did.
+/// Returns the process exit code of the selected subsystem.
 pub fn run() -> i32 {
     let cli = AtelierCli::parse();
     match cli.command {
         AtelierCommand::Drift { args } => {
             let argv = std::iter::once("drift".to_string()).chain(args);
             crate::drift::run_from(argv)
+        }
+        AtelierCommand::CodeStyle { args } => {
+            let argv = std::iter::once("code-style".to_string()).chain(args);
+            crate::code_style::run_from(argv)
         }
         AtelierCommand::Git { args } => {
             let argv = std::iter::once("git".to_string()).chain(args);

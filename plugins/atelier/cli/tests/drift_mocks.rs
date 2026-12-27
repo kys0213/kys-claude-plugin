@@ -1,6 +1,5 @@
-//! Shared test doubles and fixtures for the drift subsystem tests, following
-//! the same convention as `session_mocks`. The filesystem and the backup clock
-//! are in-memory, so the drift rules are pinned without touching a real
+//! Shared test doubles and fixtures for the drift subsystem tests. The
+//! filesystem and the backup clock are in-memory, so the drift rules are pinned without touching a real
 //! CLAUDE.md or a temp directory — and the write log lets refusal tests assert
 //! that a rejected sync performed *zero* writes.
 //!
@@ -21,18 +20,14 @@ pub const TS: &str = "20260821-120000";
 
 pub const PLUGIN_ROOT: &str = "/plugin";
 pub const USER_CLAUDE_MD: &str = "/home/u/.claude/CLAUDE.md";
-pub const PROJECT_DIR: &str = "/proj";
 pub const USER_RULES_DIR: &str = "/home/u/.claude/rules/atelier";
 
-/// Paths the commands derive from the fixture roots above. The three policy
+/// Paths the commands derive from the fixture roots above. The two policy
 /// constants are the paths of `POLICY_RULES[0]`, for tests that target one
 /// file.
 pub const TEMPLATE_CLAUDE_MD: &str = "/plugin/templates/claude-md/CLAUDE.md";
-pub const TEMPLATE_RULES: &str = "/plugin/rules/agent-design-principles.md";
-pub const RULES_COPY: &str = "/proj/.claude/rules/agent-design-principles.md";
 pub const TEMPLATE_USER_RULE: &str = "/plugin/rules/policies/spec-writing.md";
 pub const USER_RULE_COPY: &str = "/home/u/.claude/rules/atelier/spec-writing.md";
-pub const PROJECT_RULE_COPY: &str = "/proj/.claude/rules/atelier/spec-writing.md";
 
 /// Fixture-root paths of one policy manifest entry.
 pub fn template_policy_rule(name: &str) -> String {
@@ -41,12 +36,8 @@ pub fn template_policy_rule(name: &str) -> String {
 pub fn user_rule_copy(name: &str) -> String {
     format!("{USER_RULES_DIR}/{name}")
 }
-pub fn project_rule_copy(name: &str) -> String {
-    format!("{PROJECT_DIR}/.claude/rules/atelier/{name}")
-}
 
 /// Canonical rules source bodies used by the fixtures.
-pub const RULES_BODY: &str = "# Agent design principles\n\n- keep CLI deterministic\n";
 pub const USER_RULE_BODY: &str = "# Policy rule\n\n- plan is history, spec is policy\n";
 
 /// A coding-style block exactly as the template file ships it: the markers are
@@ -60,7 +51,6 @@ pub fn paths() -> DriftPaths {
     DriftPaths {
         plugin_root: PLUGIN_ROOT.to_string(),
         claude_md: USER_CLAUDE_MD.to_string(),
-        project_dir: PROJECT_DIR.to_string(),
         user_rules_dir: USER_RULES_DIR.to_string(),
     }
 }
@@ -87,12 +77,11 @@ impl MemFs {
     }
 
     /// Fresh filesystem holding every plugin source file (template block body
-    /// `tpl_body`, rules source `RULES_BODY`, every `POLICY_RULES` source as
-    /// `USER_RULE_BODY`) and nothing else.
+    /// `tpl_body`, every `POLICY_RULES` source as `USER_RULE_BODY`) and nothing
+    /// else.
     pub fn with_sources(tpl_body: &str) -> Self {
         let fs = MemFs::default();
         fs.insert(TEMPLATE_CLAUDE_MD, &block(tpl_body));
-        fs.insert(TEMPLATE_RULES, RULES_BODY);
         for name in POLICY_RULES {
             fs.insert(&template_policy_rule(name), USER_RULE_BODY);
         }
@@ -103,13 +92,6 @@ impl MemFs {
     pub fn install_user_rule_copies(&self) {
         for name in POLICY_RULES {
             self.insert(&user_rule_copy(name), USER_RULE_BODY);
-        }
-    }
-
-    /// Installs every project-scope policy copy in sync with its source.
-    pub fn install_project_rule_copies(&self) {
-        for name in POLICY_RULES {
-            self.insert(&project_rule_copy(name), USER_RULE_BODY);
         }
     }
 

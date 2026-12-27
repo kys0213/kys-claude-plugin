@@ -10,9 +10,6 @@ Claude Code 플러그인 모음
 
 # atelier 플러그인 설치 (spec 설계 → 리뷰 → 구현 → git/PR 워크플로우 통합)
 /plugin install atelier@kys-claude-plugin
-
-# external-llm 플러그인 설치 (외부 LLM 호출)
-/plugin install external-llm@kys-claude-plugin
 ```
 
 ## 구조
@@ -21,12 +18,10 @@ Claude Code 플러그인 모음
 kys-claude-plugin/
 ├── common/
 │   └── scripts/           # 공유 스크립트
-│       ├── call-codex.sh
-│       └── call-gemini.sh
+│       └── render-template.sh
 │
 └── plugins/
     ├── atelier/           # 통합 개발 워크플로우 (spec 설계 → 리뷰 → 구현 → git/PR)
-    ├── external-llm/      # 외부 LLM 호출 인프라
     ├── hud/               # Claude Code 상태줄 (색상·진행률·클릭 링크)
     ├── suggest-workflow/  # 세션 분석 기반 워크플로우 제안
     ├── barrier-sync/      # 병렬 백그라운드 Task 동기화 (FIFO barrier)
@@ -41,31 +36,17 @@ kys-claude-plugin/
 
 **Skills (슬래시 + 모델 자동 호출):**
 - `/atelier:spec-write` - 합의된 설계를 스펙 문서 계층(DESIGN→concerns→flows)으로 작성
-- `/atelier:communicate` - 맥락을 팀에 전달하는 작문 기준 (독자 수준·맥락 이전·채널 적응)
+- `/atelier:communicate` - 맥락을 팀에 전달하는 작문 기준 (표준 용어와 용어 사전·맥락 이전·채널 적응·보고서 HTML 레포트)
 - `/atelier:git` - git 워크플로우 (커밋·push·PR·충돌 해결·리뷰 정리·이슈 우선순위)
-- `/atelier:workflow` - 컨벤션 scaffold·.claude/rules 설계·설계 원칙 룰 설치
 - `/atelier:orchestrator` - 위임/병렬 분해·worktree 격리·머지 조정 (기본 자율 주행)
 - `/atelier:grill` - 설계를 대화로 생성하거나 이미 있는 계획을 심문
 
 **Command:**
-- `/atelier:setup` - 통합 setup (git / style / workflow 모듈 + hook 관리)
+- `/atelier:setup` - 통합 setup (git / style 모듈 + hook 관리)
 
 **사용:**
 ```bash
 claude --plugin-dir /path/to/plugins/atelier
-```
-
-### external-llm
-
-외부 LLM(OpenAI Codex, Google Gemini) 호출 인프라
-
-**Commands:**
-- `/invoke-codex` - Codex CLI 범용 호출
-- `/invoke-gemini` - Gemini CLI 범용 호출
-
-**사용:**
-```bash
-claude --plugin-dir /path/to/plugins/external-llm
 ```
 
 ## 개발

@@ -92,7 +92,7 @@ gh pr view --json number,state                          # 현재 브랜치의 �
 
 - `ahead > 0` 이고 PR `state == "OPEN"` 이면 이 원칙이 적용된다.
 
-**Stop hook과의 관계**: `atelier session push-check` (Stop hook)가 이 조건을 감지하면 `[push-check]` 이유와 함께 `{"decision":"block","reason":...}` 로 Stop 을 block 한다. hook 은 **감지만** 하고 push 는 실행하지 않는다 — push 실행은 이 절의 정책에 따라 에이전트가 한다 (CLAUDE.md §책임 경계: CLI = 결정적 감지, Skill = 판단·실행). hook 은 `stop_hook_active` 조건으로 **최대 1회만** block 하므로 두 번째 Stop 시도에서는 막히지 않는다 — hook 은 안전망일 뿐이고, 완료 조건을 지키는 1차 책임은 에이전트의 종료 절차에 있다. CLI 표면은 `references/cli-reference.md` §A.5 참조.
+**Stop hook과의 관계**: `atelier session push-check` (Stop hook)가 이 조건을 감지하면 `[push-check]` 이유와 함께 `{"decision":"block","reason":...}` 로 Stop 을 block 한다. hook 은 **감지만** 하고 push 는 실행하지 않는다 — push 실행은 이 절의 정책에 따라 에이전트가 한다 (CLI = 결정적 감지, Skill = 판단·실행). hook 은 `stop_hook_active` 조건으로 **최대 1회만** block 하므로 두 번째 Stop 시도에서는 막히지 않는다 — hook 은 안전망일 뿐이고, 완료 조건을 지키는 1차 책임은 에이전트의 종료 절차에 있다. CLI 표면은 `references/cli-reference.md` §A.5 참조.
 
 **판단 절차**:
 
@@ -121,7 +121,7 @@ gh pr view --json number,state                          # 현재 브랜치의 �
 ```
 
 - **핵심은 브랜치 수 제한이 아니라 PR 생성 권한을 요청 단위 1곳으로 모으는 것** — 내부 분해 단위에는 PR 권한을 주지 않는다.
-- orchestrator가 요청 1건을 Task 여러 개로 분해하는 것, sub-agent worktree 브랜치가 여러 개 생기는 것은 이 규칙과 충돌하지 않는다 — Task 분해·worktree 브랜치는 이 규칙이 말하는 '단위'가 아니다. worktree 브랜치는 PR 없이 epic 브랜치로 수렴 후 삭제된다 (`orchestrator` `references/contracts.md §머지 대상: epic 브랜치` 가 canonical).
+- orchestrator가 요청 1건을 Task 여러 개로 분해하는 것, sub-agent worktree 브랜치가 여러 개 생기는 것은 이 규칙과 충돌하지 않는다 — Task 분해·worktree 브랜치는 이 규칙이 말하는 '단위'가 아니다. worktree 브랜치는 PR 없이 epic 브랜치로 수렴 후 삭제된다 — 그 머지 대상은 `orchestrator` skill 이 정한다.
 - PR 분할(스태킹 포함)이 필요하다고 판단되면 **만들기 전에** 분할 근거를 사용자에게 보고하고 결정을 받은 뒤 진행한다 (예: 대형 마이그레이션처럼 리뷰 가능성 때문에 분할이 나은 경우).
 - PR 생성 전 base 브랜치를 확정 보고한다 — 위 §커밋·push·PR 워크플로우 4번의 base 관계 확인 절차와 연결된다.
 
@@ -167,15 +167,15 @@ Commit Guard(`guard commit`)가 보는 Bash 명령:
 
 - **hook 우회 (브랜치 무관 차단, `[Hook Guard]`)**: `--no-verify`(commit/push/merge/am/rebase/pull, 위치·축약·인용 무관), `commit -n`(`-an` 같은 묶음 포함), `core.hooksPath` 변경(`git -c`·`--config-env`·`git config`, env 의 `GIT_CONFIG_PARAMETERS`(core.hooksPath 포함)·`GIT_CONFIG_KEY_<n>=core.hooksPath`), `HUSKY=0`, `SKIP=`(env 접두·export·영구 대입), `.git/hooks` 아래 파일의 삭제·이동·덮어쓰기·`chmod`(Write 도구 포함, `.git/hoo*` 처럼 `hooks` 와 맞을 수 있는 glob·변수 경로 포함). env 우회(`HUSKY=0`·`SKIP=`·`GIT_CONFIG_*`)는 git 서브커맨드가 commit/push/merge/am/rebase/pull/cherry-pick/revert 일 때만 판정합니다. 따옴표가 닫히지 않은 명령도 읽을 수 있는 데까지 판정합니다. hook 이 실패하면 우회하지 말고 원인을 고칩니다.
 - **보호 브랜치에서 파일 수정 (차단)**: 리다이렉트, `sed`/`perl`/`awk` in-place, `rm`·`mv`·`cp`·`touch`·`mkdir`·`tee`·`truncate`·`install`·`ln`·`dd`·`chmod`, `find -delete`/`-exec`, `patch`, `tar -x`, `unzip`, `curl -o`, `wget -O`, `rsync`, `git apply/am/rm/mv`·`stash pop|apply`. `env`·`sudo`·`nohup`·`timeout`·`time`·`command`·`exec`·`builtin`·`xargs`·`bash -c`·명령 치환(따옴표 없는 heredoc 본문 안 포함)을 통해서도 판정합니다. 어떤 저장소에도 속하지 않는 경로는 통과하되, 저장소를 품은 상위 폴더를 재귀로 지우거나 푸는 명령(`rm -rf ..`, `find .. -delete`, `tar -x -C ..`)은 그 저장소 기준으로 판정합니다.
-- **내부를 확인할 수 없는 실행 (`--opaque-exec`, 기본 확인 요청)**: 스크립트·인라인 코드를 실행하는 `node`/`python`/`ruby`/`perl`/`deno`/`bun`/`sh`, `./x`, `source`, `eval`, 파싱 불가 명령, 해석 안 되는 `$VAR` 대상.
+- **내부를 확인할 수 없는 실행 (`--opaque-exec`, 기본 차단)**: 스크립트·인라인 코드를 실행하는 `node`/`python`/`ruby`/`perl`/`deno`/`bun`/`sh`, `./x`, `source`, `eval`, 파싱 불가 명령, 해석 안 되는 `$VAR` 대상. 같은 명령에서 앞서 리터럴 절대경로로 대입한 변수(`L=/tmp/x; mkdir -p $L`)는 명령 줄 전체가 단순한 형태(맨 앞의 대입 + 일반 명령)일 때만 펼쳐서 판정합니다. 조건부 대입·치환·반복문·`cd` 등이 섞이면 펼치지 않습니다 (허용 형태는 `references/cli-reference.md` §2).
 
 1. PreToolUse hook → `atelier git guard write` 또는 `atelier git guard commit` 실행
 2. hook 우회면 브랜치와 무관하게 exit 2 로 차단. 보호 브랜치에서 수정이 확정되면 exit 2 로 차단 → Claude가 `git switch -c`로 새 브랜치 생성 → 재시도 시 pass
-3. 내부를 확인할 수 없는 실행은 exit 0 + stdout JSON(`permissionDecision: "ask"`)으로 사용자 확인을 요청합니다. 저장소 파일을 바꾸지 않는 실행이면 승인하고, 바꾼다면 새 브랜치를 먼저 만듭니다.
+3. 내부를 확인할 수 없는 실행도 기본으로 exit 2 로 차단합니다. 저장소 파일을 바꾸지 않는 조회면 인터프리터·스크립트 없이(`ls`·`cat`·`grep` 등) 다시 시도하고, 바꾼다면 `git switch -c`로 새 브랜치를 만든 뒤 재시도합니다. `--opaque-exec ask` 면 exit 0 + stdout JSON(`permissionDecision: "ask"`)으로 사용자 확인을 요청합니다.
 4. 각 대상은 **그 대상이 속한 저장소의 브랜치**로 판정합니다 (다른 저장소·worktree 는 그 저장소의 브랜치 기준). Write 도구도 같은 규칙입니다. 같은 명령 줄에서 `git switch -c <b>`·`git switch <b>`·`git checkout -b <b>` 뒤에 `&&` 로 이어진 명령은 `<b>` 기준으로 판정하고, `;`·`||`·줄바꿈 뒤나 이름을 알 수 없는 브랜치(`git checkout main`·`git switch -`)로 다시 전환한 뒤는 원래 브랜치 기준입니다.
 5. 네트워크 호출 없이 로컬 캐시만 사용. rebase/merge/detached HEAD 상태와 기본 브랜치 감지 실패 시에는 차단하지 않음 (안전)
 
-차단 메시지는 현재 브랜치·대상 저장소·프로젝트(명령 cwd)·발동 규칙·브랜치 확인 안내·해소 명령 순서로 나옵니다. **가드 오작동을 의심하기 전에 메시지의 브랜치부터 확인합니다.** 알려진 한계(정책상 통과): 인터프리터가 아닌 도구(`cargo`·`npm`·`pnpm`·`yarn`·`npx`·`make` 등)는 아예 검사하지 않고, 인터프리터는 `python -m pytest|unittest`·`node --test`·`bun test`/`deno test` 호출만 신뢰합니다. 스크립트 내부, 절대경로 스크립트, alias·셸 함수도 검사하지 않습니다. 별도 Bash 호출로 쪼갠 우회(예: 한 호출에서 `export HUSKY=0`, 다음 호출에서 `git commit`)는 잡지 못하고, `git checkout/restore/reset/merge/pull` 의 작업 트리 변경은 쓰기로 보지 않습니다. `setup guard` 가 등록하는 hook 은 `--opaque-exec` 를 넘기지 않으므로(기본 ask 적용), 바꾸려면 hook command 에 플래그를 직접 추가합니다.
+차단 메시지는 현재 브랜치·대상 저장소·프로젝트(명령 cwd)·발동 규칙·브랜치 확인 안내·해소 명령 순서로 나옵니다. **가드 오작동을 의심하기 전에 메시지의 브랜치부터 확인합니다.** 알려진 한계(정책상 통과): 인터프리터가 아닌 도구(`cargo`·`npm`·`pnpm`·`yarn`·`npx`·`make` 등)는 아예 검사하지 않고, 인터프리터는 `python -m pytest|unittest`·`node --test`·`bun test`/`deno test` 호출만 신뢰합니다. 스크립트 내부, 절대경로 스크립트, alias·셸 함수도 검사하지 않습니다. 별도 Bash 호출로 쪼갠 우회(예: 한 호출에서 `export HUSKY=0`, 다음 호출에서 `git commit`)는 잡지 못하고, `git checkout/restore/reset/merge/pull` 의 작업 트리 변경은 쓰기로 보지 않습니다. `setup guard` 가 등록하는 hook 은 `--opaque-exec` 를 넘기지 않으므로(기본 block 적용), 바꾸려면 hook command 에 플래그를 직접 추가합니다.
 
 hook 의 등록·비활성화·재설정은 통합 setup 의 hook 관리 모드가 담당합니다.
 
@@ -191,7 +191,7 @@ hook 의 등록·비활성화·재설정은 통합 setup 의 hook 관리 모드�
 | `references/conflict-resolution.md` | rebase 충돌의 ours/theirs 반전 gotcha·파일별 분할정복 정책 (mechanical git 은 모델이 직접) | "충돌 해결해줘" / rebase 중 |
 
 > hook·guard·구조화 read(reviews) 만 `atelier git` CLI 로 위임하고, 커밋·브랜치·PR 은 정책을 적용해 plain git/gh 로 실행합니다. references 는 **판단·정책**이 필요한 부분을 담습니다.
-> 여러 변경의 머지 조정(순서·worktree 통합)이 필요하면 머지 조정 절차는 `orchestrator` `references/procedures.md §머지 표준 절차`, 머지 대상 정책은 `references/contracts.md §머지 대상: epic 브랜치` 가 canonical 입니다.
+> 여러 변경의 머지 조정(순서·worktree 통합)이 필요하면 `orchestrator` skill 로 위임합니다.
 
 ---
 
