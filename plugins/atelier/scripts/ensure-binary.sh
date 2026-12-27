@@ -43,8 +43,8 @@ if [ -z "$PLUGIN_VERSION" ]; then
 fi
 
 INSTALLED_VERSION=""
-if command -v "$BINARY_NAME" &> /dev/null; then
-  INSTALLED_VERSION=$("$BINARY_NAME" --version 2>/dev/null | awk '{print $NF}' || echo "")
+if [ -x "$BINARY_PATH" ]; then
+  INSTALLED_VERSION=$("$BINARY_PATH" --version 2>/dev/null | awk '{print $NF}' || echo "")
 fi
 
 ACTION=""
@@ -76,19 +76,26 @@ echo "Building atelier CLI..."
 cargo build --release --manifest-path "$CLI_DIR/Cargo.toml"
 
 mkdir -p "$INSTALL_DIR"
-# 지우고 새 파일로 복사한다: macOS 는 기존 파일 위에 덮어쓴 바이너리를 이전 코드 서명과 대조해 실행 시 SIGKILL 한다
-rm -f "$BINARY_PATH"
-cp "$CLI_DIR/target/release/$BINARY_NAME" "$BINARY_PATH"
-chmod +x "$BINARY_PATH"
+TMP_BINARY=$(mktemp "$INSTALL_DIR/.$BINARY_NAME.XXXXXX")
+trap 'rm -f "$TMP_BINARY"' EXIT
+cp "$CLI_DIR/target/release/$BINARY_NAME" "$TMP_BINARY"
+chmod 755 "$TMP_BINARY"
 
-if "$BINARY_PATH" --version &> /dev/null; then
-  NEW_VERSION=$("$BINARY_PATH" --version 2>/dev/null | awk '{print $NF}')
-  if [ "$ACTION" = "install" ]; then
-    echo "atelier CLI installed successfully (v${NEW_VERSION})."
-  else
-    echo "atelier CLI updated successfully: v${INSTALLED_VERSION} → v${NEW_VERSION}."
-  fi
-else
+if ! VERSION_OUTPUT=$("$TMP_BINARY" --version 2>/dev/null); then
   echo "ERROR: Installation verification failed." >&2
   exit 1
+fi
+NEW_VERSION=$(echo "$VERSION_OUTPUT" | awk '{print $NF}')
+if [ "$NEW_VERSION" != "$PLUGIN_VERSION" ]; then
+  echo "ERROR: Built binary is v${NEW_VERSION}, but plugin.json is v${PLUGIN_VERSION}." >&2
+  exit 1
+fi
+
+# macOS 는 실행된 적 있는 바이너리를 제자리에서 덮어쓰면 캐시된 코드 서명과 어긋나 실행 시 SIGKILL 할 수 있다. mv 는 파일을 새 것으로 바꾼다.
+mv -f "$TMP_BINARY" "$BINARY_PATH"
+
+if [ "$ACTION" = "install" ]; then
+  echo "atelier CLI installed successfully (v${NEW_VERSION})."
+else
+  echo "atelier CLI updated successfully: v${INSTALLED_VERSION} → v${NEW_VERSION}."
 fi
