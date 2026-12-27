@@ -18,7 +18,7 @@ related_paths: []
 | 도구 호출을 가로채는 hook 이 `{result:{questions, answers}}` 를 돌려주면 Claude 가 답을 받아 이어가요 | 질문 중계는 이 형식으로 답해야 해요. 다른 형식은 `Stream closed` 로 실패했어요 |
 | hook 이 외부 프로세스를 기다리는 상한은 10분이에요 (그보다 짧은 대기는 hook 시간 예산 10초에서 끊겨요) | 버튼 질문 마감은 10분 이하여야 해요. 플러그인은 9분으로 해요 |
 | `--permission-mode auto` 에서는 일반 도구에 승인 지점(`PermissionRequest`)이 없어요. 자동 판단 모델이 허용·거부를 정하고, 거부되면 `PermissionDenied` 가 발생해요 | 승인 버튼은 만들 수 없고 거부 알림만 가능해요 |
-| `--model haiku` 에서는 auto 가 적용되지 않고 default 모드가 됐어요 (sonnet 은 auto) | 모델은 `--model sonnet` 으로 고정해요. 설정 항목이 아니에요. haiku 에서는 쓰기마다 승인이 필요해져요 |
+| auto 적용 여부는 모델마다 달라요. Sonnet 5.6 과 Haiku 5.5 에서는 적용되고, Haiku 4.5 에서는 default 모드가 됐어요 (Claude Code 2.1.358 에서 확인) | 모델은 `--model sonnet` 으로 고정해요. 설정 항목이 아니에요. default 모드가 되면 쓰기마다 승인이 필요해져요. Haiku 5.5 는 auto 가 되지만 답변 품질을 비교하지 않아서 바꾸지 않아요 |
 | `--resume <session_id>` 로 이전 대화가 이어져요 | 스레드별 대화 이어가기의 근거예요 ([conversation-session](conversation-session.md)) |
 
 ## 정책
