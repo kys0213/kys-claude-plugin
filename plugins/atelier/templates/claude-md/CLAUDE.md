@@ -172,7 +172,7 @@
 
 ### 편집 전 경로 규칙 로드
 
-**파일을 편집·생성하기 전에 그 경로의 규칙이 로드됐는지 확인한다.** `.claude/rules/` 의 `paths:` 규칙은 맞는 파일을 Read·Edit·Write 로 다루거나 Bash 로 파일 하나를 읽을 때(`cat`·`head`·`tail`·`sed -n`·`grep`) 로드된다 (Claude Code 2.1.293 이상). `sed -i`·스크립트로 하는 수정과 여러 파일 검색(`grep -rn`)으로는 로드되지 않는다.
+**파일을 편집·생성하기 전에 그 경로의 규칙이 로드됐는지 확인한다.** `.claude/rules/` 의 `paths:` 규칙은 맞는 파일을 Read·Edit·Write 로 다루거나 Bash 로 파일 하나를 읽을 때(`cat`·`head`·`tail`·`sed -n`·`grep`) 로드된다 (Claude Code 2.1.293 이상). `sed -i`·스크립트로 하는 수정과 여러 파일 검색(`grep -rn`)으로는 로드되지 않고, 다른 명령과 이어 쓴 Bash 읽기로는 로드되지 않을 수 있다.
 
 - 새 파일을 만들거나 Bash 로 수정할 때는 같은 경로의 기존 파일을 먼저 Read 로 연다. `offset`·`limit` 으로 짧게 읽어도 된다
 - 규칙이 보이지 않거나 Claude Code 가 그보다 낮은 버전이면 Read 로 열고, 그래도 없으면 대상 경로에 맞는 규칙 파일을 직접 Read 한다
