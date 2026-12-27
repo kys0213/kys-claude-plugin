@@ -7,8 +7,9 @@
 
 pub fn instructions() -> String {
     "orchestrator 런이 진행 중이었다면, 이번 요약에 epic 브랜치 전체 이름, log_dir 경로, \
-     등록된 task 들의 id 와 상태, 담당 agent 이름, 진행 중인 worktree 경로, 남은 작업, \
-     정지 조건을 그대로 보존하세요. orchestrator 런이 진행 중이 아니었다면 이 지시는 \
+     log_dir 안의 작업 상태 파일 경로, 담당 agent 이름, 진행 중인 worktree 경로, \
+     정지 조건을 그대로 보존하세요. task 상태는 옮겨 적지 말고, 요약 뒤 첫 행동으로 작업 상태 \
+     파일을 다시 읽으라고 적으세요. orchestrator 런이 진행 중이 아니었다면 이 지시는 \
      무시하세요."
         .to_string()
 }

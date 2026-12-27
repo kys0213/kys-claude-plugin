@@ -47,6 +47,14 @@ fn instructions_mention_key_phrases() {
 }
 
 #[test]
+fn instructions_point_to_the_task_state_file_instead_of_copying_it() {
+    let instructions = instructions_for("");
+    assert!(instructions.contains("작업 상태 파일 경로"));
+    assert!(instructions.contains("파일을 다시 읽으라"));
+    assert!(!instructions.contains("task 들의 id 와 상태"));
+}
+
+#[test]
 fn arbitrary_stdin_does_not_change_the_output() {
     let baseline = instructions_for("");
     assert_eq!(instructions_for(r#"{"foo":"bar"}"#), baseline);
