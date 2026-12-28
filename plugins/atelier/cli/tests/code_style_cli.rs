@@ -1,6 +1,7 @@
 use assert_cmd::Command;
 use predicates::prelude::*;
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 fn atelier() -> Command {
     Command::cargo_bin("atelier").expect("locate `atelier` cargo binary")
@@ -297,4 +298,132 @@ fn check_with_nothing_installed_exits_two() {
         .assert()
         .code(2)
         .stderr(predicate::str::contains("no code-style language installed"));
+}
+
+fn project_files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+    let mut files = BTreeMap::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            files.extend(project_files(&path));
+        } else {
+            let content = std::fs::read(&path).unwrap();
+            files.insert(path, content);
+        }
+    }
+    files
+}
+
+fn installed_with_a_drifted_rule() -> Fixture {
+    let fx = Fixture::new();
+    fx.cmd("install", &["go", "rust"])
+        .args(["--app", "cli"])
+        .env("HOME", fx.at("home"))
+        .assert()
+        .success();
+    write(&fx.copy("go", "go-naming.md"), "changed\n");
+    fx
+}
+
+fn problem_unless_refused(fx: &Fixture, sub: &str, args: &[&str]) -> Option<String> {
+    let project = fx.project_dir();
+    let before = project_files(Path::new(&project));
+    let output = fx
+        .cmd(sub, &[])
+        .args(args)
+        .env("HOME", fx.at("home"))
+        .output()
+        .unwrap();
+    let is_kept = project_files(Path::new(&project)) == before;
+    let is_refused = output.status.code() == Some(2) && output.stdout.is_empty();
+    (!is_refused || !is_kept).then(|| {
+        format!(
+            "{sub} {args:?}: exit {:?}, project kept: {is_kept}",
+            output.status.code()
+        )
+    })
+}
+
+#[test]
+fn a_record_with_a_wrong_name_is_refused_and_kept() {
+    let record = "project/.claude/rules/atelier/code-style/installed.json";
+    let names = ["", ".", "..", "a/b", "/a", "a/", "a\0b"];
+    let rules = ["", "a", "a/", "/a", "a/b/c", "a/..", "./a", "a/b\0"];
+    let cases = names
+        .iter()
+        .flat_map(|name| [("langs", name), ("apps", name)])
+        .chain(rules.iter().map(|rule| ("rules", rule)));
+
+    let mut wrong = Vec::new();
+    for (field, name) in cases {
+        for (sub, args) in [
+            ("check", &[][..]),
+            ("restore", &["--rule", "go/go-naming.md"]),
+            ("update", &[]),
+            ("install", &["--lang", "go"]),
+            ("uninstall", &["--lang", "go"]),
+        ] {
+            let fx = installed_with_a_drifted_rule();
+            let path = fx.at(record);
+            let written = std::fs::read_to_string(&path).unwrap();
+            let mut json: serde_json::Value = serde_json::from_str(&written).unwrap();
+            json[field].as_array_mut().unwrap().push((*name).into());
+            write(&path, &json.to_string());
+
+            if let Some(problem) = problem_unless_refused(&fx, sub, args) {
+                wrong.push(format!("{field} {name:?}, {problem}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_wrong_name_in_the_arguments_is_refused() {
+    let fx = installed_with_a_drifted_rule();
+    let mut wrong = Vec::new();
+    for name in ["", ".", "..", "a/b", "/a", "go/"] {
+        for (sub, args) in [
+            ("install", ["--lang", "go", "--lang", name]),
+            ("install", ["--lang", "go", "--app", name]),
+            ("update", ["--lang", "go", "--lang", name]),
+            ("update", ["--lang", "go", "--app", name]),
+            ("check", ["--lang", "go", "--lang", name]),
+            ("check", ["--lang", "go", "--app", name]),
+            ("uninstall", ["--lang", "go", "--lang", name]),
+            ("uninstall", ["--lang", "go", "--app", name]),
+        ] {
+            wrong.extend(problem_unless_refused(&fx, sub, &args));
+        }
+    }
+    for rule in ["", "a.md", "/a.md", "./a.md", "../a.md", "go/a/b.md", "go/"] {
+        wrong.extend(problem_unless_refused(&fx, "restore", &["--rule", rule]));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_recorded_language_the_plugin_does_not_have_is_orphaned_then_removed() {
+    let fx = Fixture::new();
+    fx.cmd("install", &["go"]).assert().success();
+    let record = fx.at("project/.claude/rules/atelier/code-style/installed.json");
+    write(
+        &record,
+        r#"{"langs": ["common", "go"], "apps": [], "rules": ["common/old.md"]}"#,
+    );
+    write(&fx.copy("common", "old.md"), "# old\n");
+
+    fx.cmd("check", &[])
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains(
+            "code-style/common/old.md=ORPHANED",
+        ));
+    fx.cmd("update", &[])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("1 removed"));
+    assert!(!Path::new(&fx.copy("common", "old.md")).exists());
+    fx.cmd("check", &[]).assert().success();
+    assert!(!std::fs::read_to_string(&record).unwrap().contains("common"));
 }
