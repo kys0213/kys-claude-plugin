@@ -128,7 +128,7 @@ atelier code-style restore --plugin-root "${CLAUDE_PLUGIN_ROOT}" --project-dir "
   - `language not installed: <X> (installed: …)` · `app not installed: <X> (installed: …)` → uninstall 할 수 있는 것을 안내합니다.
   - `<룰>: <그룹> is not installed` · `unknown rule: <룰>` · `invalid rule: <룰>` → `check` 출력의 룰 이름으로 다시 고르게 안내합니다.
   - `plugin source directory not found: <경로>` · `<이름> is both a language and an app in the plugin sources` → 플러그인 설치가 깨졌습니다. 플러그인 재설치를 안내합니다.
-  - `<경로>/installed.json: …` → 설치 기록이 깨졌습니다. 손으로 고쳤다면 되돌리거나, 지운 뒤 `update` 로 다시 만들도록 안내합니다 (지우면 뺀 룰 기록도 사라집니다).
+  - `<경로>/installed.json: …` → 설치 기록이 깨졌습니다. 기록을 지우지 말고 버전 관리에서 되돌리도록 먼저 안내합니다. 원문에 `has a wrong name` 이 있으면 원문이 짚은 이름만 고쳐도 됩니다. 기록을 지우는 방법은 되돌리거나 고칠 수 없을 때만 안내합니다. 지운 뒤 `update` 하면 뺀 룰이 되살아나고 앱 성격의 룰은 백업 후 지워지므로, 이 점을 먼저 알리고 `update` 뒤에 `install --lang <언어> --app <성격>` 으로 앱 성격을 다시 설치하도록 안내합니다.
   - `<파일> is not valid UTF-8` → 그 사본의 인코딩을 고치거나 지운 뒤 다시 실행하도록 안내합니다.
 
 ## Output Examples

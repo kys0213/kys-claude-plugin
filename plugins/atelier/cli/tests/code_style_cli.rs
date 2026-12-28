@@ -347,8 +347,8 @@ fn problem_unless_refused(fx: &Fixture, sub: &str, args: &[&str]) -> Option<Stri
 #[test]
 fn a_record_with_a_wrong_name_is_refused_and_kept() {
     let record = "project/.claude/rules/atelier/code-style/installed.json";
-    let names = ["", ".", "..", "a/b", "/a", "a/", "a\0b"];
-    let rules = ["", "a", "a/", "/a", "a/b/c", "a/..", "./a", "a/b\0"];
+    let names = ["", ".", "..", "a/b", "/a", "a/", "a\0b", "z/.."];
+    let rules = ["", "a", "a/", "/a", "a/b/c", "a/..", "./a", "a/b\0", "z/.."];
     let cases = names
         .iter()
         .flat_map(|name| [("langs", name), ("apps", name)])
