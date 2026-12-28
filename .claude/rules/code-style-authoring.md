@@ -5,7 +5,7 @@ paths:
 
 # code-style 룰 작성 지침
 
-atelier 의 code-style 룰 원본은 세 층이다. 각 층은 설치될 때 그대로 복사되고, 룰은 자기 `paths:` 에 걸린 파일을 Read 할 때만 로드된다.
+atelier 의 code-style 룰 원본은 세 층이다. 각 층은 설치될 때 그대로 복사되고, 룰은 자기 `paths:` 에 걸린 파일을 Read·Edit·Write 로 다루거나 Bash 로 그 파일 하나를 읽을 때 로드된다 (Claude Code 2.1.293 이상).
 
 | 층 | 원본 위치 | 담는 것 |
 |---|---|---|
