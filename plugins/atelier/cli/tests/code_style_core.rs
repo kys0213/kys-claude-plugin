@@ -83,3 +83,35 @@ fn record_with_unknown_field_is_an_error() {
 fn record_without_apps_is_an_error() {
     assert!(InstallRecord::parse("{\"langs\": [], \"rules\": []}").is_err());
 }
+
+#[test]
+fn a_wrong_name_is_an_error_on_one_line_that_shows_it() {
+    for (json, expected) in [
+        (
+            r#"{"langs": ["go", "a\n/b"], "apps": [], "rules": []}"#,
+            r#""langs" has a wrong name: "a\n/b" — expected a folder name. "#,
+        ),
+        (
+            r#"{"langs": ["go"], "apps": [".."], "rules": []}"#,
+            r#""apps" has a wrong name: ".." — expected a folder name. "#,
+        ),
+        (
+            r#"{"langs": ["go"], "apps": [], "rules": ["a"]}"#,
+            r#""rules" has a wrong name: "a" — expected <group>/<file>. "#,
+        ),
+    ] {
+        let error = InstallRecord::parse(json).unwrap_err();
+        assert_eq!(
+            error,
+            format!(
+                "{expected}Look at the record and undo the change or fix the name, then re-run"
+            )
+        );
+    }
+}
+
+#[test]
+fn a_name_that_only_looks_odd_is_read() {
+    let json = r#"{"langs": ["...", "Go", "a b", "한글"], "apps": [".x"], "rules": ["Go/..md"]}"#;
+    InstallRecord::parse(json).unwrap();
+}
