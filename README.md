@@ -13,7 +13,7 @@ atelier 는 [atelier CLI](https://github.com/kys0213/atelier) 로 설치합니�
 
 ```bash
 curl -fsSL https://github.com/kys0213/atelier/releases/latest/download/install.sh | sh
-atelier plugins install --agent claude-code
+~/.local/bin/atelier plugins install --agent claude-code
 ```
 
 ## 구조

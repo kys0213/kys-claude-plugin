@@ -120,7 +120,7 @@ atelier code-style restore --plugin-root "${CLAUDE_PLUGIN_ROOT}" --project-dir "
 
 ## 에러 처리
 
-- **CLI 가 없거나 `code-style` 을 모름** → 사용자가 터미널에서 `curl -fsSL https://github.com/kys0213/atelier/releases/latest/download/install.sh | sh` 를 실행하도록 안내하고 끝냅니다.
+- **CLI 가 없거나 `code-style` 을 모름** → 사용자가 터미널에서 `curl -fsSL https://github.com/kys0213/atelier/releases/latest/download/install.sh | sh` 를 실행하도록 안내하고 끝냅니다. `~/.local/bin/atelier` 가 있으면 대신 `PATH` 에 `~/.local/bin` 을 더하라고 안내합니다. macOS arm64 와 Linux x86_64 가 아니면 `/atelier:setup` 의 "소스로 빌드하기"를 안내합니다.
 - **exit 2** → stderr 원문을 보여 줍니다. 파일을 직접 고치지 않습니다.
   - `unknown language: <X> — expected one of: …` · `unknown app: <X> — expected one of: …` → 고를 수 있는 것을 다시 안내합니다.
   - `at least one --lang is required` → install 에는 언어가 하나 이상 필요합니다.

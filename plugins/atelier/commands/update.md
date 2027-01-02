@@ -22,15 +22,21 @@ atelier --version
    ```bash
    curl -fsSL https://github.com/kys0213/atelier/releases/latest/download/install.sh | sh
    ```
+   macOS arm64 와 Linux x86_64 가 아니면 `/atelier:setup` 의 "소스로 빌드하기"를 안내합니다.
 2. 이 플러그인을 CLI 에 든 스킬로 바꿉니다. 바꿀 것을 보여 주고 확인을 받은 뒤 진행합니다.
    ```bash
-   atelier plugins install --agent claude-code
+   ~/.local/bin/atelier plugins install --agent claude-code
    ```
 3. 열려 있는 Claude Code 세션을 모두 다시 시작합니다.
 
 옮긴 뒤에는 1번 명령이 CLI 와 스킬·규칙을 함께 갱신합니다.
 
-- **이 플러그인으로 되돌리기**: `atelier plugins uninstall --agent claude-code --restore-plugin`
+- **옮기지 않고 규칙만 갱신하기**: CLI 1.1.0 이상에서 아래 명령을 실행합니다. 둘째 명령은 직접 고친 규칙도 덮어쓰고, 바꾸기 전 파일을 `.bak-` 백업으로 남깁니다. 설치하지 않은 규칙이면 2 로 끝나고 새로 놓지 않습니다.
+  ```bash
+  atelier drift sync --target claude-md
+  atelier drift sync --target user-rules
+  ```
+- **이 플러그인으로 되돌리기**: `~/.local/bin/atelier plugins uninstall --agent claude-code --restore-plugin`
 - **git-utils·coding-style 등 흡수된 plugin 의 hook 이 남아 있음**: 옮기기 전에 `/atelier:setup` 을 실행합니다.
 - **프로젝트의 코드 스타일 룰**: `/atelier:code-style` 이 점검하고 갱신합니다.
 
@@ -45,7 +51,7 @@ atelier --version
 
 ```
 CLI 는 1.1.0 이에요. 이 플러그인은 마지막 버전이라 더 갱신되지 않아요. 옮기려면 터미널에서 실행하세요.
-  atelier plugins install --agent claude-code
+  ~/.local/bin/atelier plugins install --agent claude-code
 ```
 
 **CLI 가 없거나 1.1.0 보다 낮음:**
@@ -53,5 +59,5 @@ CLI 는 1.1.0 이에요. 이 플러그인은 마지막 버전이라 더 갱신�
 ```
 이 플러그인은 마지막 버전이라 더 갱신되지 않아요. 옮기려면 터미널에서 차례로 실행하세요.
   curl -fsSL https://github.com/kys0213/atelier/releases/latest/download/install.sh | sh
-  atelier plugins install --agent claude-code
+  ~/.local/bin/atelier plugins install --agent claude-code
 ```

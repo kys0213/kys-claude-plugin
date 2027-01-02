@@ -5,10 +5,14 @@
 >
 > ```bash
 > curl -fsSL https://github.com/kys0213/atelier/releases/latest/download/install.sh | sh
-> atelier plugins install --agent claude-code
+> ~/.local/bin/atelier plugins install --agent claude-code
 > ```
 >
-> 이 플러그인으로 되돌리는 명령은 `atelier plugins uninstall --agent claude-code --restore-plugin` 입니다.
+> - macOS arm64 와 Linux x86_64 가 아니면 `install.sh` 대신 소스로 빌드합니다. 이 환경에서의 동작은 보장하지 않습니다. Rust(rustup)와 git 이 필요합니다.
+>   ```bash
+>   git clone --depth 1 --branch v1.1.0 https://github.com/kys0213/atelier atelier-src && cargo build --release --locked --manifest-path atelier-src/Cargo.toml && mkdir -p ~/.local/bin && install -m 755 atelier-src/target/release/atelier ~/.local/bin/atelier
+>   ```
+> - 이 플러그인으로 되돌리는 명령은 `~/.local/bin/atelier plugins uninstall --agent claude-code --restore-plugin` 입니다.
 
 > Epic 1 (consolidation, [#765](https://github.com/kys0213/kys-claude-plugin/issues/765)) + Epic 2 (skill extraction, [#766](https://github.com/kys0213/kys-claude-plugin/issues/766)) 완료.
 > 설계 히스토리(plan — 시점 기록): [`plans/atelier/`](../../plans/atelier/) · 상위 epic: [#738](https://github.com/kys0213/kys-claude-plugin/issues/738)

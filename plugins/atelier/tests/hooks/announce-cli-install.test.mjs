@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const PLUGIN = fileURLToPath(new URL('../..', import.meta.url))
 const SCRIPT = join(PLUGIN, 'hooks/announce-cli-install.sh')
 const INSTALL_CLI = 'curl -fsSL https://github.com/kys0213/atelier/releases/latest/download/install.sh | sh'
-const INSTALL_PLUGINS = 'atelier plugins install --agent claude-code'
+const INSTALL_PLUGINS = '~/.local/bin/atelier plugins install --agent claude-code'
 const SYSTEM_PATH = '/usr/bin:/bin'
 
 let root
@@ -100,6 +100,12 @@ describe('SessionStart registration', () => {
 
   test('announces once when a session starts or resumes', () => {
     assert.deepEqual(matchersOf('announce-cli-install.sh'), ['startup|resume'])
+  })
+
+  test('does not hold the first prompt for long when atelier hangs', () => {
+    const hooks = groups.flatMap((group) => group.hooks)
+    const announcing = hooks.find((hook) => hook.command.includes('announce-cli-install.sh'))
+    assert.equal(announcing.timeout, 10)
   })
 
   test('keeps the agent team hook on every session start', () => {

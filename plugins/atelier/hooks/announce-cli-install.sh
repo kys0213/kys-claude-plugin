@@ -9,6 +9,6 @@ if installed=$(atelier --version 2>/dev/null </dev/null) &&
   install_cli=''
 fi
 
-printf '{"systemMessage":"%s"}\n' "이 atelier 플러그인은 마지막 버전이에요. 지금처럼 계속 동작해요.\n새 기능은 atelier CLI 로 받아요. 옮기려면 터미널에서 실행하세요.\n${install_cli}  atelier plugins install --agent claude-code"
+printf '{"systemMessage":"%s"}\n' "이 atelier 플러그인은 마지막 버전이에요. 지금처럼 계속 동작해요.\n새 기능은 atelier CLI 로 받아요. 옮기려면 터미널에서 실행하세요.\n${install_cli}  ~/.local/bin/atelier plugins install --agent claude-code"
 
 exit 0
