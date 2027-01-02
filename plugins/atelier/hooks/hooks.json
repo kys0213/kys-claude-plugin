@@ -4,12 +4,17 @@
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "*",
+        "matcher": "startup|resume",
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/check-cli-version.sh\""
-          },
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/announce-cli-install.sh\""
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/ensure-agent-teams.sh\""
