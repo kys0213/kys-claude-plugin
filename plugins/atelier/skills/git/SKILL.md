@@ -31,14 +31,13 @@ allowed-tools: Bash, AskUserQuestion
 [ -f ~/.git-workflow-env ] && source ~/.git-workflow-env
 ```
 
-- 통합 setup 의 git 모듈이 `~/.git-workflow-env` 를 생성 (GH_HOST 등)
-- GitHub Enterprise 사용 시 필수
+- GitHub Enterprise 사용 시 필수. 파일이 없으면 사용자가 `export GH_HOST="<호스트>"` 한 줄로 만듭니다 (따옴표 포함)
 
 ---
 
 ## 도구 경계 (CLI vs plain git/gh)
 
-git 연산마다 **정답 도구가 하나**입니다. setup 실행 시 단일 `atelier` 바이너리가 `~/.local/bin/atelier`에 설치됩니다.
+git 연산마다 **정답 도구가 하나**입니다. 단일 `atelier` 바이너리는 `~/.local/bin/atelier` 에 있습니다. 없으면 https://github.com/kys0213/atelier 의 설치 절을 안내합니다.
 
 | 분류 | 도구 | 연산 |
 |---|---|---|
@@ -177,7 +176,7 @@ Commit Guard(`guard commit`)가 보는 Bash 명령:
 
 차단 메시지는 현재 브랜치·대상 저장소·프로젝트(명령 cwd)·발동 규칙·브랜치 확인 안내·해소 명령 순서로 나옵니다. **가드 오작동을 의심하기 전에 메시지의 브랜치부터 확인합니다.** 알려진 한계(정책상 통과): 인터프리터가 아닌 도구(`cargo`·`npm`·`pnpm`·`yarn`·`npx`·`make` 등)는 아예 검사하지 않고, 인터프리터는 `python -m pytest|unittest`·`node --test`·`bun test`/`deno test` 호출만 신뢰합니다. 스크립트 내부, 절대경로 스크립트, alias·셸 함수도 검사하지 않습니다. 별도 Bash 호출로 쪼갠 우회(예: 한 호출에서 `export HUSKY=0`, 다음 호출에서 `git commit`)는 잡지 못하고, `git checkout/restore/reset/merge/pull` 의 작업 트리 변경은 쓰기로 보지 않습니다. `setup guard` 가 등록하는 hook 은 `--opaque-exec` 를 넘기지 않으므로(기본 block 적용), 바꾸려면 hook command 에 플래그를 직접 추가합니다.
 
-hook 의 등록·비활성화·재설정은 통합 setup 의 hook 관리 모드가 담당합니다.
+hook 은 `atelier git setup guard` 로 등록·재설정하고 `atelier git hook unregister` 로 끕니다 (`references/cli-reference.md` §3·§4). 끄기 전에 AskUserQuestion 으로 확인합니다.
 
 ---
 

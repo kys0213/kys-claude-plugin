@@ -7,9 +7,13 @@ Claude Code 플러그인 모음
 ```bash
 # 마켓플레이스 추가
 /plugin marketplace add kys0213/kys-claude-plugin
+```
 
-# atelier 플러그인 설치 (spec 설계 → 리뷰 → 구현 → git/PR 워크플로우 통합)
-/plugin install atelier@kys-claude-plugin
+atelier 는 [atelier CLI](https://github.com/kys0213/atelier) 로 설치합니다. 터미널에서 실행하세요.
+
+```bash
+curl -fsSL https://github.com/kys0213/atelier/releases/latest/download/install.sh | sh
+~/.local/bin/atelier plugins install --agent claude-code
 ```
 
 ## 구조
@@ -32,7 +36,7 @@ kys-claude-plugin/
 
 ### atelier
 
-통합 개발 워크플로우: spec 설계 → 리뷰 → 구현 → PR 머지까지 하나의 책임 경계 안에서 제공 (자세한 내용은 `plugins/atelier/README.md` 참고)
+통합 개발 워크플로우: spec 설계 → 리뷰 → 구현 → PR 머지까지 하나의 책임 경계 안에서 제공 (자세한 내용은 `plugins/atelier/README.md` 참고). 이 저장소의 플러그인은 마지막 버전이고, 새 버전은 atelier CLI 로 받습니다.
 
 **Skills (슬래시 + 모델 자동 호출):**
 - `/atelier:spec-write` - 합의된 설계를 스펙 문서 계층(DESIGN→concerns→flows)으로 작성
@@ -42,7 +46,9 @@ kys-claude-plugin/
 - `/atelier:grill` - 설계를 대화로 생성하거나 이미 있는 계획을 심문
 
 **Command:**
-- `/atelier:setup` - 통합 setup (git / style 모듈 + hook 관리)
+- `/atelier:setup` - 옮기는 명령 안내 + 흡수된 plugin 의 hook 정리 + guard 관리
+- `/atelier:update` - 갱신하는 명령 안내
+- `/atelier:code-style` - 프로젝트 코드 스타일 룰 설치·갱신·점검
 
 **사용:**
 ```bash

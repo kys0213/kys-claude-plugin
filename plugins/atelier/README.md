@@ -1,5 +1,19 @@
 # atelier
 
+> **이 플러그인은 마지막 버전입니다.** 지금처럼 계속 동작하지만 CLI 와 규칙을 갱신하지 않습니다.
+> 새 버전은 [atelier CLI](https://github.com/kys0213/atelier) 1.1.0 이상에 든 스킬로 받습니다. 터미널에서 차례로 실행하세요.
+>
+> ```bash
+> curl -fsSL https://github.com/kys0213/atelier/releases/latest/download/install.sh | sh
+> ~/.local/bin/atelier plugins install --agent claude-code
+> ```
+>
+> - macOS arm64 와 Linux x86_64 가 아니면 `install.sh` 대신 소스로 빌드합니다. 이 환경에서의 동작은 보장하지 않습니다. Rust(rustup)와 git 이 필요합니다.
+>   ```bash
+>   git clone --depth 1 --branch v1.1.0 https://github.com/kys0213/atelier atelier-src && cargo build --release --locked --manifest-path atelier-src/Cargo.toml && mkdir -p ~/.local/bin && install -m 755 atelier-src/target/release/atelier ~/.local/bin/atelier
+>   ```
+> - 이 플러그인으로 되돌리는 명령은 `~/.local/bin/atelier plugins uninstall --agent claude-code --restore-plugin` 입니다.
+
 > Epic 1 (consolidation, [#765](https://github.com/kys0213/kys-claude-plugin/issues/765)) + Epic 2 (skill extraction, [#766](https://github.com/kys0213/kys-claude-plugin/issues/766)) 완료.
 > 설계 히스토리(plan — 시점 기록): [`plans/atelier/`](../../plans/atelier/) · 상위 epic: [#738](https://github.com/kys0213/kys-claude-plugin/issues/738)
 
@@ -38,7 +52,9 @@ Epic 2 ([#766](https://github.com/kys0213/kys-claude-plugin/issues/766))에서 c
 ### 유지 command (deliberate 진입점)
 
 ```
-/atelier:setup       # 통합 setup (git / style 모듈 + hook 관리)
+/atelier:setup       # 옮기는 명령 안내 + 흡수된 plugin 의 hook 정리 + guard 관리
+/atelier:update      # 갱신하는 명령 안내
+/atelier:code-style  # 프로젝트 코드 스타일 룰 설치·갱신·점검
 ```
 
 자율 개발 루프는 별도 진입점 없이 `/atelier:orchestrator` 가 기본 자율 주행으로 수행합니다.
@@ -62,20 +78,20 @@ capability 슬래시(commit-and-pr, prioritize-issues, hook-config, scaffold-con
 atelier는 단일 Rust crate(`cli/`)로 빌드되며, 바이너리 `atelier` 하나가 subcommand로 라우팅합니다.
 
 ```
-atelier drift <check|sync>                # setup 이 복사한 산출물의 드리프트 판정/갱신 (shell 스크립트 → Rust 포팅)
+atelier drift <check|sync>                # ~/.claude 에 복사한 산출물의 드리프트 판정/갱신
 atelier git <reviews|guard|hook>          # git-utils 의 기계적 호출 표면 (TypeScript → Rust 포팅)
 atelier session <push-check|ensure-env>   # 세션 경계 hook (SessionStart / Stop)
 atelier orchestrator <spawn-check|compact-note>      # function hooks 모듈이 위임하는 결정적 판정 (아래 §Function hooks)
 atelier code-style <install|update|check|restore|uninstall> # 프로젝트 코드 스타일 룰(base·언어·앱 성격) 설치·갱신·점검·제어 (/atelier:code-style)
 ```
 
-`drift` 는 `/atelier:update`·`/atelier:setup` 명세가 호출하는 결정적 도구입니다.
+`drift` 는 `~/.claude` 에 복사한 산출물을 다루는 결정적 도구입니다. 이 플러그인의 커맨드는 호출하지 않습니다.
 `check` 는 CLAUDE.md `[coding-style]` 블록과 `~/.claude/rules/atelier/` 룰 복사본을 플러그인 원본과
 비교해 `<check>=<STATUS>` 라인으로 보고하고 (exit 0 무드리프트 / 1 드리프트 / 2 오류),
 `sync --target <claude-md|rules|user-rules>` 는 백업(`<file>.bak-<timestamp>`) 후 해당 산출물만
-원본으로 갱신합니다 — 신규 설치는 setup 담당이고, sync 는 이미 설치한 정책 룰에 새 버전이 추가한 파일만 채웁니다. drift 가 다루는 룰은 user scope 에만 설치합니다.
+원본으로 갱신합니다 — 신규 설치는 하지 않고, 이미 설치한 정책 룰에 새 버전이 추가한 파일만 채웁니다. drift 가 다루는 룰은 user scope 에만 설치합니다.
 
-`code-style` 은 `/atelier:code-style`·`/atelier:update` 명세가 호출합니다. 룰 원본은 세 층 — `rules/code-style/base/`(언어 무관),
+`code-style` 은 `/atelier:code-style` 명세가 호출합니다. 룰 원본은 세 층 — `rules/code-style/base/`(언어 무관),
 `lang/<언어>/`(`--lang`), `app/<성격>/`(`--app`, 예: cli·library) — 이고, 프로젝트 `.claude/rules/atelier/code-style/` 아래에
 나란히(`base/`, `<언어>/`, `<성격>/`) 그대로 복사합니다. 같은 `<name>=<STATUS>` 형식과 exit 규칙으로 점검합니다
 (원본에서 없어진 룰은 `ORPHANED`, 프로젝트가 지운 룰은 `EXCLUDED`). 설치된 언어·앱 성격과 건넨 룰은 `installed.json` 에 기록하고,
@@ -103,8 +119,6 @@ SessionStart hook `hooks/ensure-agent-teams.sh` 가 `~/.claude/settings.json`(`C
 
 판정·쓰기는 `atelier session ensure-env --settings <file> --key <K> --value <V>` 가 하고, shim 은
 동의·이미 켜짐·CLI 미설치를 보고 건너뛰기만 해요.
-
-기존 `git-utils` 호출 호환을 위한 alias는 `/atelier:setup`이 안내합니다.
 
 ## 모드 (function hooks)
 
@@ -136,7 +150,7 @@ orchestrator 규약 일부를 집행합니다. model 미지정만 **차단**하�
   dispatch 부터 바로잡으면 됩니다.
 - 한계: tier 를 판별할 수 없는 모델 id(Bedrock 추론 프로필 ARN, 게이트웨이 id 등)에서는 상한 검사가
   꺼집니다.
-- 한계: `atelier` CLI 가 이 서브커맨드 이전 버전이면 차단·경고가 조용히 빠지므로 `/atelier:update` 로
+- 한계: `atelier` CLI 가 이 서브커맨드 이전 버전이면 차단·경고가 조용히 빠지므로 `install.sh` 로
   바이너리를 갱신해야 합니다. 차단 이전 버전의 CLI 는 model 미지정을 경고로만 돌려줍니다.
 - 개발자: 에디터 타입이 필요하면 plugin 디렉토리에서 `/plugin-types` 를 실행합니다(생성물은 커밋하지
   않습니다).

@@ -6,7 +6,7 @@ allowed-tools: ["Bash", "AskUserQuestion"]
 
 # atelier code-style
 
-코드 스타일 룰을 **현재 프로젝트**의 `.claude/rules/atelier/code-style/` 에 설치하고 최신으로 유지합니다. 베이스 룰(`/atelier:setup`)과 달리 user scope 가 아니라 프로젝트 scope 입니다. 언어·앱 성격은 프로젝트마다 다르고, 팀과 함께 커밋해 공유하기 때문입니다.
+코드 스타일 룰을 **현재 프로젝트**의 `.claude/rules/atelier/code-style/` 에 설치하고 최신으로 유지합니다. 문서 작성 정책 룰(`~/.claude/rules/atelier/`)과 달리 user scope 가 아니라 프로젝트 scope 입니다. 언어·앱 성격은 프로젝트마다 다르고, 팀과 함께 커밋해 공유하기 때문입니다.
 
 복사·갱신·점검은 전부 `atelier code-style` CLI 가 합니다. 이 커맨드는 언어와 앱 성격을 고르고, 덮어쓰거나 지우기 전에 확인을 받고, CLI 를 호출합니다. 파일을 직접 복사하거나 고치지 않습니다.
 
@@ -33,13 +33,13 @@ allowed-tools: ["Bash", "AskUserQuestion"]
 | 뺀 룰 되살리기 | `restore --rule <그룹>/<파일>` (Step 2d) |
 | 언어·앱 성격 빼기 | `uninstall --lang <언어>` / `uninstall --app <성격>` (Step 2e). 디렉토리를 지우는 것은 그 안의 룰을 전부 뺀 것으로 봅니다 |
 
-## Step 0 — atelier CLI 보장
+## Step 0 — atelier CLI 확인
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/ensure-binary.sh"
+atelier code-style --help
 ```
 
-실패하면(cargo 부재 등) 이후 Step 을 진행하지 않고 에러를 안내합니다.
+실패하면 이후 Step 을 진행하지 않고 §에러 처리 의 설치 명령을 안내합니다.
 
 ## Step 1 — 동작 선택
 
@@ -120,7 +120,7 @@ atelier code-style restore --plugin-root "${CLAUDE_PLUGIN_ROOT}" --project-dir "
 
 ## 에러 처리
 
-- **ensure-binary 실패** → Rust 툴체인 설치(https://rustup.rs/)를 안내하고 끝냅니다.
+- **CLI 가 없거나 `code-style` 을 모름** → 사용자가 터미널에서 `curl -fsSL https://github.com/kys0213/atelier/releases/latest/download/install.sh | sh` 를 실행하도록 안내하고 끝냅니다. `~/.local/bin/atelier` 가 있으면 대신 `PATH` 에 `~/.local/bin` 을 더하라고 안내합니다. macOS arm64 와 Linux x86_64 가 아니면 `/atelier:setup` 의 "소스로 빌드하기"를 안내합니다.
 - **exit 2** → stderr 원문을 보여 줍니다. 파일을 직접 고치지 않습니다.
   - `unknown language: <X> — expected one of: …` · `unknown app: <X> — expected one of: …` → 고를 수 있는 것을 다시 안내합니다.
   - `at least one --lang is required` → install 에는 언어가 하나 이상 필요합니다.
