@@ -123,7 +123,7 @@ Write/Edit·Commit guard 2종의 감지·마이그레이션·등록을 한 번�
 ```
 
 > `removed` 는 접두 매칭으로 정리된 옛 등록분이다 — 비어 있지 않으면 마이그레이션이 일어난 것이다.
-> guard hook 의 비활성화·재설정 절차는 통합 setup 의 hook 관리 모드가 담당한다.
+> guard hook 을 끌 때는 `hook list` 로 찾은 command 문자열을 그대로 `hook unregister` 에 넘긴다 (§3). 재설정은 이 명령을 다시 실행한다.
 
 ## 5. push-check (Stop hook)
 
